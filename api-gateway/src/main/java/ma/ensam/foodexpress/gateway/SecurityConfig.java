@@ -8,7 +8,7 @@ import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 
 /**
- * S-01 / S-03: Validates Keycloak JWT on all protected routes.
+ * S-01 / S-03: Validates Clerk JWT on all protected routes.
  */
 @Configuration
 @EnableWebFluxSecurity
@@ -19,7 +19,14 @@ public class SecurityConfig {
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(ex -> ex
-                        .pathMatchers("/actuator/health", "/actuator/prometheus", "/core/**", "/foodexpress-core/index", "/foodexpress-core/restaurants/**", "/foodexpress-core/dashboard/**", "/foodexpress-core/tracking/**", "/foodexpress-core/export/**", "/ws/**", "/foodexpress-core/ws/**").permitAll()
+                        .pathMatchers(org.springframework.http.HttpMethod.GET, "/core/api/v1/restaurants/**").permitAll()
+                        .pathMatchers("/core/api/**").authenticated()
+
+                        .pathMatchers(org.springframework.http.HttpMethod.GET, "/foodexpress-core/api/v1/restaurants/**").permitAll()
+
+                        .pathMatchers("/foodexpress-core/api/**").authenticated()
+
+                        .pathMatchers("/actuator/health", "/actuator/prometheus", "/core/**", "/foodexpress-core/index", "/foodexpress-core/login", "/foodexpress-core/restaurants/**", "/foodexpress-core/dashboard/**", "/foodexpress-core/tracking/**", "/foodexpress-core/export/**", "/ws/**", "/foodexpress-core/ws/**").permitAll()
                         .pathMatchers("/api/v1/**").authenticated()
                         .anyExchange().permitAll()
                 )
