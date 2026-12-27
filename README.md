@@ -127,14 +127,12 @@ Authentification gérée via **Clerk** (`https://localhost:8443/core/login` ou `
 
 ---
 
-## 6. Répartition des membres (Section 10)
+## 6. Réalisation du projet (Monôme — Section 10)
 
-| Membre | Bloc | Fonctionnalités / Exigences |
-| :--- | :--- | :--- |
-| **E1** | Cœur métier Jakarta EE | JPA (20 entités), EJB (Stateless, Stateful, Singleton, Timer), F-01..F-14, RM-01, RM-02, RM-06, RM-07 |
-| **E2** | Couche web et temps réel | Servlets, Filters, JSP/JSTL, `.tag`, i18n FR/EN, WebSocket, F-28..F-32 |
-| **E3** | Microservices & intégration | `courier-service`, `support-service`, `payment-service`, `notification-service`, Gateway, Eureka, Config, JMS, SOAP, F-15..F-27, RM-03..RM-05 |
-| **E4** | Sécurité & DevOps | Clerk, Jakarta Security, S-01..S-18, Audit RM-08, F-33..F-35, D-01..D-14 |
+Projet réalisé individuellement par **Mohammed Idrissi Bouzidi**, couvrant l'ensemble du périmètre technique :
+- **Cœur métier Jakarta EE 10 & Couche Web** : JPA (20 entités), EJB (Stateless, Stateful, Singleton, Timer), Servlets, Filters, JSP/JSTL, `.tag`, i18n FR/EN, WebSocket, QR code mobile, F-01..F-14, F-28..F-32, RM-01, RM-02, RM-06, RM-07.
+- **Microservices & intégration** : `courier-service`, `support-service`, `payment-service`, `notification-service`, Gateway, Eureka, Config, JMS, SOAP, F-15..F-27, RM-03..RM-05.
+- **Sécurité & DevOps** : Clerk OIDC/JWT, Neon Postgres, Jakarta Security, S-01..S-18, Audit RM-08, F-33..F-35, D-01..D-14.
 
 ---
 

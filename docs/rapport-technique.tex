@@ -42,7 +42,7 @@
 }
 
 \title{\textbf{Rapport Technique --- Projet 11 : FoodExpress}}
-\author{Groupe FoodExpress}
+\author{Mohammed Idrissi Bouzidi}
 \date{2026}
 
 \begin{document}
@@ -67,6 +67,7 @@
     \rule{\linewidth}{1.5pt}\\[1.5cm]
 
     \begin{tabular}{rl}
+        \textbf{Auteur (Mon\^ome) :} & Mohammed Idrissi Bouzidi \\
         \textbf{Enseignant encadrant :} & Pr. Tarik Hajji \\
         \textbf{D\'ep\^ot GitHub :} & \url{https://github.com/idrissibouzidimohammed-stack/foodexpress} \\
         \textbf{Tag de rendu :} & \texttt{v1.0.0} \\
@@ -76,15 +77,12 @@
     \vspace{1.8cm}
     \begin{minipage}{0.88\textwidth}
         \centering
-        \textbf{R\'epartition des blocs (Section 10)}\\[0.4cm]
-        \begin{tabularx}{\textwidth}{l l X}
+        \textbf{P\'erim\`etre r\'ealis\'e (Travail individuel --- Section 10)}\\[0.4cm]
+        \begin{tabularx}{\textwidth}{l X}
             \toprule
-            \textbf{Membre} & \textbf{Bloc} & \textbf{Responsabilit\'es principales} \\
+            \textbf{Bloc} & \textbf{R\'ealisation compl\`ete par l'auteur unique} \\
             \midrule
-            E1 & C\oe ur Jakarta EE & JPA (20 entit\'es), EJB, F-01 \`a F-14, RM-01, RM-02, RM-06, RM-07 \\
-            E2 & Couche Web \& Temps r\'eel & Servlets, Filters, JSP/JSTL, i18n, WebSocket, F-28 \`a F-32 \\
-            E3 & Microservices \& Int\'egration & Courier, Support, Payment, Notification, Gateway, JMS, SOAP, RM-03 \`a RM-05 \\
-            E4 & S\'ecurit\'e \& DevOps & Clerk OIDC/JWT, Jakarta Security, S-01 \`a S-18, Audit RM-08, D-01 \`a D-14 \\
+            Architecture compl\`ete & C\oe ur Jakarta EE 10 (JPA 20 entit\'es, EJB, F-01 \`a F-14, RM-01/02/06/07), Couche Web/JSP/WebSocket/QR (F-28 \`a F-32), 4 Microservices Spring Boot + SOAP + JMS (F-15 \`a F-27, RM-03/04/05), S\'ecurit\'e Clerk/Neon Postgres, Audit RM-08 et DevOps Docker/CI-CD (S-01 \`a S-18, D-01 \`a D-14). \\
             \bottomrule
         \end{tabularx}
     \end{minipage}
@@ -402,14 +400,14 @@ Conform\'ement \`a la section 12.1 du cahier des charges, nous d\'eclarons l'uti
     \item l'am\'elioration de l'interface JSP/CSS (syst\`eme visuel, graphiques anim\'es, module QR code mobile) ;
     \item le d\'ebogage des workflows Docker Compose et la structuration de ce rapport LaTeX.
 \end{itemize}
-L'ensemble du code produit a \'et\'e relu, test\'e, v\'erifi\'e et ma\^itris\'e par les membres du groupe en vue de la soutenance individuelle.
+L'ensemble du code produit a \'et\'e relu, test\'e, v\'erifi\'e et ma\^itris\'e en vue de la soutenance individuelle.
 
-\section{Bilan individuel des membres}
+\section{Bilan individuel}
+Ce projet a \'et\'e r\'ealis\'e int\'egralement en mon\^ome (au-del\`a du p\'erim\`etre minimal demand\'e pour 1 \'etudiant en section 10, en couvrant l'ensemble des modules de la plateforme) :
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Membre E1 (C\oe ur Jakarta EE)} : conception du mod\`ele JPA \`a 20 entit\'es, impl\'ementation des EJB (dont \texttt{@Schedule} RM-01 et verrouillage optimiste RM-07) et des tests associ\'es.
-    \item \textbf{Membre E2 (Couche Web \& Temps r\'eel)} : r\'ealisation des Servlets/Filters, des vues JSP/JSTL i18n, du suivi WebSocket (F-28/F-29) et du tableau de bord avec exports PDF/Excel.
-    \item \textbf{Membre E3 (Microservices \& Int\'egration)} : d\'eveloppement des 4 microservices Spring Boot, du client SOAP Resilience4j (RM-03) et des consommateurs JMS Artemis.
-    \item \textbf{Membre E4 (S\'ecurit\'e \& DevOps)} : int\'egration Clerk/JWT, audit immuable RM-08, durcissement HTTP/CSP/CSRF, Docker Compose multi-r\'eseaux, CI/CD GitHub Actions et observabilit\'e Prometheus/Grafana.
+    \item \textbf{C\oe ur Jakarta EE 10 \& Couche Web} : mod\`ele JPA \`a 20 entit\'es, EJB (\texttt{@Schedule} RM-01, \texttt{@Stateful}, verrouillage optimiste RM-07), Servlets/Filters, JSP/JSTL i18n, suivi WebSocket (F-28/F-29), exports PDF/Excel et parcours QR code mobile.
+    \item \textbf{Microservices \& Int\'egration} : d\'eveloppement des 4 microservices Spring Boot (\texttt{courier}, \texttt{support}, \texttt{payment}, \texttt{notification}), client SOAP Resilience4j (RM-03) et bus JMS Artemis.
+    \item \textbf{S\'ecurit\'e, Cloud \& DevOps} : int\'egration Clerk OIDC/JWT, bases isol\'ees Neon Postgres, audit immuable RM-08, durcissement HTTP/CSP/CSRF, Docker Compose multi-r\'eseaux, CI/CD GitHub Actions et observabilit\'e Prometheus/Grafana.
 \end{itemize}
 
 \end{document}
