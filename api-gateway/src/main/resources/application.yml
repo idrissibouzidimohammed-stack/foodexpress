@@ -13,16 +13,17 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/foodexpress}
+          issuer-uri: ${CLERK_ISSUER_URL:https://mature-ibex-6355.clerk.accounts.dev}
+          jwk-set-uri: ${CLERK_JWKS_URL:https://mature-ibex-6355.clerk.accounts.dev/.well-known/jwks.json}
   cloud:
     gateway:
       default-filters:
         - name: RequestRateLimiter
           args:
-            # S-14: 100 requests per minute per user (~1.67/s replenish, burst 100)
-            redis-rate-limiter.replenishRate: 2
-            redis-rate-limiter.burstCapacity: 100
-            redis-rate-limiter.requestedTokens: 1
+            # S-14: 100 requests per minute per user (100 tokens/s, 60 tokens/req -> 100 req/min)
+            redis-rate-limiter.replenishRate: 100
+            redis-rate-limiter.burstCapacity: 6000
+            redis-rate-limiter.requestedTokens: 60
             key-resolver: "#{@userKeyResolver}"
       routes:
         - id: courier-service

@@ -7,6 +7,7 @@
 services:
   # ------------------------- DATA LAYER (network: data) -----------------------
   postgres:
+    profiles: ["local-db"]
     image: postgres:16-alpine
     container_name: foodexpress-postgres
     environment:
@@ -76,34 +77,6 @@ services:
       - "8025:8025"
     networks: [backend]
 
-  # ----------------------- IDENTITY (Keycloak 24+) ----------------------------
-  keycloak:
-    image: quay.io/keycloak/keycloak:24.0
-    container_name: foodexpress-keycloak
-    command: ["start-dev", "--import-realm"]
-    environment:
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
-      KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgres:5432/${KEYCLOAK_DB_NAME}
-      KC_DB_USERNAME: ${POSTGRES_USER}
-      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
-      KEYCLOAK_GATEWAY_CLIENT_SECRET: ${KEYCLOAK_GATEWAY_CLIENT_SECRET}
-      KEYCLOAK_CORE_CLIENT_SECRET: ${KEYCLOAK_CORE_CLIENT_SECRET}
-      KEYCLOAK_SERVICE_CLIENT_SECRET: ${KEYCLOAK_SERVICE_CLIENT_SECRET}
-      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD}
-    volumes:
-      - ./infra/keycloak/foodexpress-realm.json:/opt/keycloak/data/import/foodexpress-realm.json:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks: [frontend, backend, data]
-    healthcheck:
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && echo -e 'GET /realms/foodexpress HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '200' <&3"]
-      interval: 20s
-      timeout: 10s
-      retries: 15
-
   # ------------------- SPRING CLOUD INFRASTRUCTURE ----------------------------
   discovery-server:
     build:
@@ -154,14 +127,20 @@ services:
     container_name: foodexpress-core
     environment:
       UPLOAD_DIR: ${UPLOAD_DIR}
+      POSTGRES_UNPOOLED_HOST: ${POSTGRES_UNPOOLED_HOST:-postgres}
+      CORE_JDBC_PARAMS: ${CORE_JDBC_PARAMS:-}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       CORE_DB_NAME: ${CORE_DB_NAME}
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY}
+      CLERK_FRONTEND_API_URL: ${CLERK_FRONTEND_API_URL}
+      CLERK_ISSUER_URL: ${CLERK_ISSUER_URL}
+      ARTEMIS_HOST: artemis
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
     volumes:
       - uploads_data:/var/foodexpress/uploads
     depends_on:
-      postgres:
-        condition: service_healthy
       artemis:
         condition: service_healthy
     networks: [backend, data]
@@ -173,9 +152,16 @@ services:
       dockerfile: courier-service/Dockerfile
     container_name: foodexpress-courier
     env_file: [.env]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${POSTGRES_HOST:-postgres}:5432/${COURIER_DB_NAME}${POSTGRES_JDBC_PARAMS:-}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 5
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: 0
+      SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT: 120000
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${CLERK_ISSUER_URL}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: ${CLERK_JWKS_URL}
     depends_on:
-      postgres:
-        condition: service_healthy
       discovery-server:
         condition: service_healthy
       artemis:
@@ -188,9 +174,16 @@ services:
       dockerfile: support-service/Dockerfile
     container_name: foodexpress-support
     env_file: [.env]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${POSTGRES_HOST:-postgres}:5432/${SUPPORT_DB_NAME}${POSTGRES_JDBC_PARAMS:-}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 5
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: 0
+      SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT: 120000
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${CLERK_ISSUER_URL}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: ${CLERK_JWKS_URL}
     depends_on:
-      postgres:
-        condition: service_healthy
       discovery-server:
         condition: service_healthy
       artemis:
@@ -203,9 +196,16 @@ services:
       dockerfile: payment-service/Dockerfile
     container_name: foodexpress-payment
     env_file: [.env]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${POSTGRES_HOST:-postgres}:5432/${PAYMENT_DB_NAME}${POSTGRES_JDBC_PARAMS:-}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 5
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: 0
+      SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT: 120000
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${CLERK_ISSUER_URL}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: ${CLERK_JWKS_URL}
     depends_on:
-      postgres:
-        condition: service_healthy
       discovery-server:
         condition: service_healthy
       payment-provider-soap:
@@ -218,6 +218,9 @@ services:
       dockerfile: notification-service/Dockerfile
     container_name: foodexpress-notification
     env_file: [.env]
+    environment:
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${CLERK_ISSUER_URL}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: ${CLERK_JWKS_URL}
     depends_on:
       mongodb:
         condition: service_healthy
@@ -234,14 +237,15 @@ services:
       dockerfile: api-gateway/Dockerfile
     container_name: foodexpress-gateway
     env_file: [.env]
+    environment:
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${CLERK_ISSUER_URL}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: ${CLERK_JWKS_URL}
     ports:
       - "8080:8080"
     depends_on:
       redis:
         condition: service_healthy
       discovery-server:
-        condition: service_healthy
-      keycloak:
         condition: service_healthy
     networks: [frontend, backend]
 
@@ -258,7 +262,6 @@ services:
     entrypoint: ["/bin/sh", "-c", "apk add --no-cache openssl >/dev/null && sh /generate-certs.sh"]
     depends_on:
       - api-gateway
-      - keycloak
     networks: [frontend]
 
   # ----------------------- OBSERVABILITY (D-12, D-13) -------------------------

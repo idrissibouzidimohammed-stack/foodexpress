@@ -10,7 +10,7 @@ import org.eclipse.microprofile.openapi.annotations.info.Info;
         info = @Info(
                 title = "FoodExpress Core API",
                 version = "1.0.0",
-                description = "REST API (JAX-RS) du coeur Jakarta EE - DTOs stricts, RBAC Keycloak, versionnement /api/v1"
+                description = "REST API (JAX-RS) du coeur Jakarta EE - DTOs stricts, RBAC Clerk, versionnement /api/v1"
         )
 )
 public class RestApplication extends Application {

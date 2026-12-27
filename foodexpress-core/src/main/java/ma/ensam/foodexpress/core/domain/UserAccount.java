@@ -16,8 +16,8 @@ public class UserAccount {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(length = 120, nullable = false, unique = true)
-    private String keycloakSubject;
+    @Column(name = "clerk_user_id", length = 120, nullable = false, unique = true)
+    private String clerkUserId;
 
     @Column(length = 120, nullable = false, unique = true)
     private String email;
@@ -54,8 +54,8 @@ public class UserAccount {
     }
 
     public Long getId() { return id; }
-    public String getKeycloakSubject() { return keycloakSubject; }
-    public void setKeycloakSubject(String keycloakSubject) { this.keycloakSubject = keycloakSubject; }
+    public String getClerkUserId() { return clerkUserId; }
+    public void setClerkUserId(String clerkUserId) { this.clerkUserId = clerkUserId; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getFullName() { return fullName; }

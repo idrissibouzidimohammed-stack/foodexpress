@@ -48,3 +48,5 @@ target_classes/
 .classpath
 .project
 *.log
+.neon
+node_modules/

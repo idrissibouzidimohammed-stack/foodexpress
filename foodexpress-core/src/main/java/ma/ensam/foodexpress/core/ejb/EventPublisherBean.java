@@ -56,7 +56,7 @@ public class EventPublisherBean {
             String json = MAPPER.writeValueAsString(event);
             JMSProducer producer = jmsContext.createProducer().setDeliveryMode(DeliveryMode.PERSISTENT);
             producer.setProperty("eventType", eventType);
-            producer.setProperty(MessagingConstants.HEADER_CORRELATION_ID, event.correlationId());
+            producer.setProperty("correlationId", event.correlationId());
             producer.send(eventsTopic, json);
             LOG.info("{\"msg\":\"Published JMS event\",\"eventType\":\"{}\",\"aggregateId\":\"{}\",\"correlationId\":\"{}\"}",
                     eventType, aggregateId, event.correlationId());
@@ -71,7 +71,7 @@ public class EventPublisherBean {
             String json = MAPPER.writeValueAsString(claim);
             jmsContext.createProducer()
                     .setDeliveryMode(DeliveryMode.PERSISTENT)
-                    .setProperty(MessagingConstants.HEADER_CORRELATION_ID,
+                    .setProperty("correlationId",
                             claim.correlationId() != null ? claim.correlationId() : UUID.randomUUID().toString())
                     .send(claimsQueue, json);
             LOG.info("Published claim {} to queue {}", claim.claimRef(), MessagingConstants.QUEUE_RECLAMATIONS);

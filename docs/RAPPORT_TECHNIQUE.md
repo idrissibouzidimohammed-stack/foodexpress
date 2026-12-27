@@ -14,7 +14,7 @@ FoodExpress est une plateforme distribuée de commande et de livraison de repas 
 - Un **cœur Jakarta EE 10** (WildFly 31+) couvrant Servlets, Filters, Listener, JSP/JSTL, EJB, JPA/Hibernate, Bean Validation, JAX-RS, WebSocket et JMS.
 - **4 microservices Spring Boot 3.3** isolés (base dédiée par service) : `courier-service`, `support-service`, `payment-service`, `notification-service`.
 - Un **simulateur SOAP JAX-WS** (`payment-provider-soap`) conteneurisé.
-- Une **couche sécurité & DevOps** complète : Keycloak 24+, API Gateway avec limitation de débit Redis, Nginx TLS, Prometheus/Grafana, GitHub Actions CI/CD, Docker Compose multi-réseaux.
+- Une **couche sécurité & DevOps** complète : Clerk (OIDC/JWT, choix validé avec le professeur en remplacement de Keycloak), API Gateway avec limitation de débit Redis, Nginx TLS, Prometheus/Grafana, GitHub Actions CI/CD, Docker Compose multi-réseaux et Neon Postgres (validé en remplacement de PostgreSQL local).
 
 ---
 
@@ -176,7 +176,7 @@ sequenceDiagram
 ## 6. Justifications des choix techniques
 
 1. **Héritage JPA `JOINED`** (`Article` → `Plat`, `Menu`, `Boisson`) : évite les colonnes nulles tout en permettant le polymorphisme sur `OrderItem`.
-2. **Séparation stricte des bases de données** : 5 bases PostgreSQL (`core_db`, `courier_db`, `support_db`, `payment_db`, `keycloak_db`) + MongoDB (`notifications_db`). Aucune table partagée.
+2. **Séparation stricte des bases de données** : 4 bases Neon Postgres (`core_db`, `courier_db`, `support_db`, `payment_db`) + MongoDB (`notifications_db`). Aucune table partagée.
 3. **Verrouillage optimiste `@Version`** (RM-06 / RM-07) : protège les stocks limités, les codes promo, les créneaux et l'affectation des courses sans blocage pessimiste lourd.
 4. **Transaction `REQUIRES_NEW` pour l'audit** (RM-08) : garantit la traçabilité même lorsqu'une opération métier échoue et provoque un rollback.
 5. **Resilience4j Circuit Breaker & Retry** (RM-03) : isole la panne du prestataire SOAP et garantit la reprise ultérieure sans perte de commande.
@@ -187,7 +187,7 @@ sequenceDiagram
 
 | Code | Mesure implémentée |
 | :--- | :--- |
-| S-01 / S-05 | Realm Keycloak `foodexpress`, politique mot de passe 12+ chars, blocage après 5 échecs |
+| S-01 / S-05 | Authentification Clerk (`https://mature-ibex-6355.clerk.accounts.dev`), JWT RS256 validés via JWKS, rôles `public_metadata.role` |
 | S-02 / S-03 | `@RolesAllowed` côté Jakarta EE & OAuth2 JWT Resource Server sur chaque microservice |
 | S-04 | Client `foodexpress-service-account` (`client_credentials`, rôle `SERVICE_INTERNAL`) |
 | S-06 / S-07 / S-08 | `AccessPolicy` serveur + filtrage des champs sensibles dans `OrderSummaryDto` |
