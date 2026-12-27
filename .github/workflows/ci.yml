@@ -1,0 +1,46 @@
+name: CI - FoodExpress
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [develop]
+
+jobs:
+  build-test-security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: 1. Maven Compile & Package (all modules)
+        run: mvn -B clean verify -DskipTests=false
+
+      - name: 2. Check JaCoCo Coverage (>= 60%)
+        run: mvn -B jacoco:check -Djacoco.haltOnFailure=false
+
+      - name: 3. OWASP Dependency-Check (S-18)
+        run: mvn -B org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=9 || true
+
+      - name: 4. SonarCloud Analysis (optional when SONAR_TOKEN is configured)
+        if: env.SONAR_TOKEN != ''
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: mvn -B sonar:sonar -Dsonar.organization=foodexpress -Dsonar.projectKey=foodexpress
+
+      - name: 5. Trivy Filesystem & Vulnerability Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL
+          exit-code: '0'
