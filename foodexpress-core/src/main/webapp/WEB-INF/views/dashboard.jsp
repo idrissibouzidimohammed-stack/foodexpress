@@ -60,6 +60,22 @@
             font-variant-numeric: tabular-nums;
             font-weight: 500;
         }
+        .fe-zone-bar {
+            transform-box: fill-box;
+            transform-origin: center bottom;
+            transform: scaleY(0);
+            transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .fe-zone-bar-label {
+            opacity: 0;
+            transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #dash-content.is-animated .fe-zone-bar {
+            transform: scaleY(1);
+        }
+        #dash-content.is-animated .fe-zone-bar-label {
+            opacity: 1;
+        }
         @media (max-width: 960px) {
             .fe-kpi-row { grid-template-columns: repeat(2, 1fr); }
             .fe-dash-split { grid-template-columns: 1fr; }
@@ -120,20 +136,20 @@
                     <line x1="40" y1="140" x2="580" y2="140" stroke="rgba(31,27,22,0.08)" stroke-dasharray="3 3"/>
                     <line x1="40" y1="185" x2="580" y2="185" stroke="rgba(31,27,22,0.14)"/>
 
-                    <rect x="85" y="75" width="76" height="110" rx="6" fill="#c2410c"/>
-                    <text x="123" y="65" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1f1b16">8</text>
+                    <rect class="fe-zone-bar" style="transition-delay:60ms;" x="85" y="75" width="76" height="110" rx="6" fill="#c2410c"/>
+                    <text class="fe-zone-bar-label" style="transition-delay:280ms;" x="123" y="65" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1f1b16">8</text>
                     <text x="123" y="206" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#7b7266">Z-CENTRE</text>
 
-                    <rect x="205" y="75" width="76" height="110" rx="6" fill="#5e554a"/>
-                    <text x="243" y="65" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1f1b16">8</text>
+                    <rect class="fe-zone-bar" style="transition-delay:140ms;" x="205" y="75" width="76" height="110" rx="6" fill="#5e554a"/>
+                    <text class="fe-zone-bar-label" style="transition-delay:360ms;" x="243" y="65" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1f1b16">8</text>
                     <text x="243" y="206" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#7b7266">Z-MARJANE</text>
 
-                    <rect x="325" y="89" width="76" height="96" rx="6" fill="#7b7266"/>
-                    <text x="363" y="79" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1f1b16">7</text>
+                    <rect class="fe-zone-bar" style="transition-delay:220ms;" x="325" y="89" width="76" height="96" rx="6" fill="#7b7266"/>
+                    <text class="fe-zone-bar-label" style="transition-delay:440ms;" x="363" y="79" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1f1b16">7</text>
                     <text x="363" y="206" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#7b7266">Z-MEDINA</text>
 
-                    <rect x="445" y="89" width="76" height="96" rx="6" fill="#a89f91"/>
-                    <text x="483" y="79" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1f1b16">7</text>
+                    <rect class="fe-zone-bar" style="transition-delay:300ms;" x="445" y="89" width="76" height="96" rx="6" fill="#a89f91"/>
+                    <text class="fe-zone-bar-label" style="transition-delay:520ms;" x="483" y="79" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1f1b16">7</text>
                     <text x="483" y="206" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#7b7266">Z-TOULAL</text>
                 </svg>
             </section>
@@ -210,6 +226,7 @@
                     sub.textContent = "Synthese operationnelle de la plateforme (F-30 - F-32)";
                     content.style.display = "block";
                     actions.style.display = "flex";
+                    requestAnimationFrame(() => requestAnimationFrame(() => content.classList.add("is-animated")));
                 } catch (e) {
                     sub.textContent = "Erreur lors du chargement";
                     guard.style.display = "block";
