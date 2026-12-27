@@ -257,6 +257,10 @@
             </a>
         </div>
         <div class="fe-nav-actions">
+            <button type="button" class="fe-login-link" id="fe-open-mobile-qr" style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-card);cursor:pointer;font-family:var(--font-sans);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-7"/><path d="M14 20h3"/></svg>
+                <span>Mobile</span>
+            </button>
             <a class="fe-login-link" href="${pageContext.request.contextPath}/login"><fmt:message key="nav.login"/></a>
             <div class="fe-lang" aria-label="Langue">
                 <a href="?lang=fr" class="${empty sessionScope.userLocale or sessionScope.userLocale eq 'fr' ? 'active' : ''}">FR</a>
@@ -272,5 +276,89 @@
     <span>FoodExpress &copy; 2026 &mdash; ENSAM Mekn&egrave;s / UPF</span>
     <span class="fe-mono">Mekn&egrave;s &bull; Neon Postgres &bull; Clerk</span>
 </footer>
+
+<div id="fe-mobile-qr-backdrop" hidden style="position:fixed;inset:0;z-index:80;background:rgba(28,25,23,0.48);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px;">
+    <div class="fe-card" role="dialog" aria-modal="true" aria-labelledby="fe-mobile-qr-title" style="max-width:420px;width:100%;padding:24px;position:relative;box-shadow:var(--shadow-md);">
+        <button type="button" id="fe-close-mobile-qr" aria-label="Fermer" style="position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:var(--radius-sm);border:1px solid var(--hairline);background:var(--bg-page);cursor:pointer;font-size:16px;color:var(--text-secondary);">&times;</button>
+        <h2 id="fe-mobile-qr-title" style="font-size:20px;font-weight:500;margin:0 0 6px;">Voir FoodExpress sur t&eacute;l&eacute;phone</h2>
+        <p style="margin:0 0 16px;font-size:13px;color:var(--text-secondary);line-height:1.5;">Scannez ce QR code avec votre t&eacute;l&eacute;phone (m&ecirc;me Wi-Fi) pour naviguer sur le site et cr&eacute;er votre compte directement.</p>
+        <div style="display:flex;justify-content:center;padding:16px;background:#fff;border:1px solid var(--hairline);border-radius:var(--radius-md);margin-bottom:14px;">
+            <div id="fe-global-qr-box"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+            <label for="fe-lan-base-input" style="font-size:12px;color:var(--text-muted);">Adresse r&eacute;seau du serveur (modifiable si votre IP Wi-Fi change)</label>
+            <div style="display:flex;gap:8px;">
+                <input id="fe-lan-base-input" class="fe-input" type="url" style="flex:1;height:36px;font-family:var(--font-mono);font-size:12px;"/>
+                <button type="button" id="fe-lan-base-save" class="fe-btn fe-btn-secondary" style="height:36px;padding:0 12px;font-size:12px;">OK</button>
+            </div>
+            <div id="fe-global-qr-url" class="fe-mono" style="font-size:11px;color:var(--text-muted);word-break:break-all;"></div>
+        </div>
+    </div>
+</div>
+<script src="${pageContext.request.contextPath}/assets/js/qrcode.min.js"></script>
+<script>
+    window.FE_PUBLIC_BASE_URL = (() => {
+        const saved = localStorage.getItem('fe_public_base_url');
+        if (saved) return saved.replace(/\/+$/, '');
+        const serverDefault = '<c:out value="${publicBaseUrl}"/>'.trim();
+        if (serverDefault) return serverDefault.replace(/\/+$/, '');
+        return window.location.origin;
+    })();
+    window.FE_RENDER_QR = (container, url, size = 180) => {
+        if (!container) return;
+        container.innerHTML = '';
+        if (typeof window.QRCode === 'function') {
+            new window.QRCode(container, {
+                text: url,
+                width: size,
+                height: size,
+                colorDark: '#1c1917',
+                colorLight: '#ffffff',
+                correctLevel: window.QRCode.CorrectLevel.M
+            });
+        } else {
+            container.textContent = url;
+        }
+    };
+    (() => {
+        const openBtn = document.getElementById('fe-open-mobile-qr');
+        const closeBtn = document.getElementById('fe-close-mobile-qr');
+        const backdrop = document.getElementById('fe-mobile-qr-backdrop');
+        const qrBox = document.getElementById('fe-global-qr-box');
+        const urlEl = document.getElementById('fe-global-qr-url');
+        const baseInput = document.getElementById('fe-lan-base-input');
+        const saveBtn = document.getElementById('fe-lan-base-save');
+        if (!openBtn || !backdrop) return;
+
+        const refreshQr = () => {
+            const base = window.FE_PUBLIC_BASE_URL;
+            const path = window.location.pathname.startsWith('/foodexpress-core')
+                ? window.location.pathname + window.location.search
+                : '/foodexpress-core/index';
+            const fullUrl = base + path;
+            baseInput.value = base;
+            urlEl.textContent = fullUrl;
+            window.FE_RENDER_QR(qrBox, fullUrl, 184);
+        };
+        openBtn.addEventListener('click', () => {
+            refreshQr();
+            backdrop.hidden = false;
+            backdrop.style.display = 'flex';
+        });
+        const close = () => {
+            backdrop.hidden = true;
+            backdrop.style.display = 'none';
+        };
+        closeBtn.addEventListener('click', close);
+        backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+        saveBtn.addEventListener('click', () => {
+            const val = (baseInput.value || '').trim().replace(/\/+$/, '');
+            if (!val) return;
+            localStorage.setItem('fe_public_base_url', val);
+            window.FE_PUBLIC_BASE_URL = val;
+            refreshQr();
+        });
+    })();
+</script>
 </body>
 </html>

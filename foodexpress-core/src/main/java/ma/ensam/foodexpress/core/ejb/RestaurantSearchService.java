@@ -96,4 +96,20 @@ public class RestaurantSearchService {
         }
         return preds;
     }
+
+    public List<java.util.Map<String, Object>> listArticles(Long restaurantId) {
+        return em.createQuery(
+                "SELECT a.id, a.name, a.price FROM Article a WHERE a.restaurant.id = :rid AND a.available = true ORDER BY a.id ASC",
+                Object[].class)
+                .setParameter("rid", restaurantId)
+                .setMaxResults(12)
+                .getResultList()
+                .stream()
+                .map(row -> java.util.Map.<String, Object>of(
+                        "id", row[0],
+                        "name", row[1],
+                        "price", row[2]
+                ))
+                .toList();
+    }
 }

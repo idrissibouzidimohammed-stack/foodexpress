@@ -79,14 +79,44 @@
         <script>
             window.addEventListener("load", async () => {
                 const statusEl = document.getElementById("clerk-status");
+                const params = new URLSearchParams(window.location.search);
+                const mode = params.get("mode");
+                const rawRedirect = params.get("redirect") || "";
+                const safeRedirect = rawRedirect.startsWith("/foodexpress-core/")
+                    ? rawRedirect
+                    : window.location.pathname;
+                const clerkHostedSignUp = "<c:out value='${clerkFrontendApiUrl}'/>/sign-up";
+
+                const mountAuthForm = (clerk) => {
+                    const box = document.getElementById("sign-in-box");
+                    box.innerHTML = "";
+                    if (mode === "signup") {
+                        statusEl.textContent = "Creez votre compte FoodExpress pour passer commande :";
+                        clerk.mountSignUp(box, {
+                            fallbackRedirectUrl: safeRedirect,
+                            signInFallbackRedirectUrl: safeRedirect
+                        });
+                    } else {
+                        statusEl.textContent = "Connectez-vous ou creez un compte FoodExpress :";
+                        clerk.mountSignIn(box, {
+                            fallbackRedirectUrl: safeRedirect,
+                            signUpFallbackRedirectUrl: safeRedirect
+                        });
+                    }
+                };
+
                 try {
                     const clerk = window.Clerk;
                     if (!clerk) {
-                        statusEl.textContent = "Impossible de charger Clerk JS.";
+                        statusEl.innerHTML = "Impossible de charger Clerk JS sur cet appareil. <a class='fe-btn fe-btn-primary' style='margin-top:10px;' href='" + clerkHostedSignUp + "'>Creer un compte via Clerk</a>";
                         return;
                     }
                     await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
                     if (clerk.user) {
+                        if (rawRedirect && safeRedirect !== window.location.pathname) {
+                            window.location.replace(safeRedirect);
+                            return;
+                        }
                         statusEl.textContent = "Session active via Clerk.";
                         clerk.mountUserButton(document.getElementById("user-button"), {
                             afterSignOutUrl: window.location.pathname
@@ -113,21 +143,13 @@
                             await clerk.signOut();
                             document.getElementById("account-panel").style.display = "none";
                             document.getElementById("user-button").innerHTML = "";
-                            statusEl.textContent = "Connectez-vous ou creez un compte FoodExpress :";
-                            clerk.mountSignIn(document.getElementById("sign-in-box"), {
-                                fallbackRedirectUrl: window.location.pathname,
-                                signUpFallbackRedirectUrl: window.location.pathname
-                            });
+                            mountAuthForm(clerk);
                         });
                     } else {
-                        statusEl.textContent = "Connectez-vous ou creez un compte FoodExpress :";
-                        clerk.mountSignIn(document.getElementById("sign-in-box"), {
-                            fallbackRedirectUrl: window.location.pathname,
-                            signUpFallbackRedirectUrl: window.location.pathname
-                        });
+                        mountAuthForm(clerk);
                     }
                 } catch (err) {
-                    statusEl.textContent = "Erreur Clerk: " + err.message;
+                    statusEl.innerHTML = "Erreur Clerk (" + err.message + "). <a class='fe-btn fe-btn-primary' style='margin-top:10px;' href='" + clerkHostedSignUp + "'>Ouvrir le formulaire Clerk</a>";
                 }
             });
         </script>

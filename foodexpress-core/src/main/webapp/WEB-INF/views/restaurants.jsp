@@ -204,9 +204,74 @@
                     <span class="fe-mono">Prep <c:out value="${r.avgPrepMinutes()}"/> min &bull; Cap <c:out value="${r.capacityPerSlot()}"/>/creneau</span>
                     <fe:statusBadge status="${r.plan()}"/>
                 </div>
+                <button type="button"
+                        class="fe-btn fe-btn-primary fe-order-btn"
+                        data-id="<c:out value='${r.id()}'/>"
+                        data-name="<c:out value='${r.name()}'/>"
+                        data-cuisine="<c:out value='${r.cuisine()}'/>"
+                        style="width:100%;height:38px;font-size:13px;">
+                    Commander
+                </button>
             </article>
         </c:forEach>
     </div>
+
+    <div id="fe-guest-order-backdrop" hidden style="position:fixed;inset:0;z-index:85;background:rgba(28,25,23,0.48);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px;">
+        <div class="fe-card" role="dialog" aria-modal="true" aria-labelledby="fe-guest-order-title" style="max-width:480px;width:100%;padding:24px;position:relative;box-shadow:var(--shadow-md);">
+            <button type="button" id="fe-close-guest-order" aria-label="Fermer" style="position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:var(--radius-sm);border:1px solid var(--hairline);background:var(--bg-page);cursor:pointer;font-size:16px;color:var(--text-secondary);">&times;</button>
+            <span class="fe-badge" style="margin-bottom:10px;">Premiere commande</span>
+            <h2 id="fe-guest-order-title" style="font-size:20px;font-weight:500;margin:0 0 6px;">Creez votre compte en 10 secondes</h2>
+            <p id="fe-guest-order-sub" style="margin:0 0 16px;font-size:14px;color:var(--text-secondary);line-height:1.5;">
+                Pour commander chez <strong id="fe-guest-resto-name"></strong>, scannez ce QR code avec votre telephone pour creer votre compte directement et voir le site sur mobile.
+            </p>
+            <div style="display:flex;flex-direction:column;align-items:center;padding:16px;background:#fff;border:1px solid var(--hairline);border-radius:var(--radius-md);margin-bottom:14px;">
+                <div id="fe-guest-qr-box"></div>
+                <div id="fe-guest-qr-caption" class="fe-mono" style="margin-top:10px;font-size:11px;color:var(--text-muted);text-align:center;word-break:break-all;"></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;">
+                <button type="button" id="fe-guest-toggle-site-qr" class="fe-btn fe-btn-secondary" style="height:38px;font-size:13px;">Voir le site sur telephone</button>
+                <a id="fe-guest-desktop-signup" class="fe-btn fe-btn-primary" href="${pageContext.request.contextPath}/login?mode=signup" style="height:38px;font-size:13px;">Creer un compte ici</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="fe-auth-order-backdrop" hidden style="position:fixed;inset:0;z-index:85;background:rgba(28,25,23,0.48);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px;">
+        <div class="fe-card" role="dialog" aria-modal="true" aria-labelledby="fe-auth-order-title" style="max-width:480px;width:100%;padding:24px;position:relative;box-shadow:var(--shadow-md);">
+            <button type="button" id="fe-close-auth-order" aria-label="Fermer" style="position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:var(--radius-sm);border:1px solid var(--hairline);background:var(--bg-page);cursor:pointer;font-size:16px;color:var(--text-secondary);">&times;</button>
+            <h2 id="fe-auth-order-title" style="font-size:20px;font-weight:500;margin:0 0 4px;">Passer une commande</h2>
+            <p id="fe-auth-resto-name" style="margin:0 0 16px;font-size:14px;color:var(--text-secondary);"></p>
+            <form id="fe-auth-order-form" style="display:flex;flex-direction:column;gap:12px;">
+                <div>
+                    <label for="fe-order-article" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Plat</label>
+                    <select id="fe-order-article" class="fe-select" style="width:100%;" required></select>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div>
+                        <label for="fe-order-qty" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Quantite</label>
+                        <input id="fe-order-qty" class="fe-input" type="number" min="1" max="10" value="1" required style="width:100%;"/>
+                    </div>
+                    <div>
+                        <label for="fe-order-pay" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Paiement</label>
+                        <select id="fe-order-pay" class="fe-select" style="width:100%;">
+                            <option value="CASH_ON_DELIVERY">Especes a la livraison</option>
+                            <option value="CARD">Carte bancaire</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="fe-order-street" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Adresse de livraison</label>
+                    <input id="fe-order-street" class="fe-input" type="text" placeholder="Ex: Avenue Hassan II, Meknes" required style="width:100%;"/>
+                </div>
+                <button type="submit" id="fe-order-submit" class="fe-btn fe-btn-primary" style="height:42px;">Confirmer la commande</button>
+                <div id="fe-order-feedback" style="font-size:13px;display:none;padding:10px 12px;border-radius:var(--radius-sm);background:var(--bg-raised);"></div>
+            </form>
+        </div>
+    </div>
+
+    <c:if test="${not empty clerkPublishableKey and not empty clerkFrontendApiUrl}">
+        <script defer crossorigin="anonymous" src="<c:out value='${clerkFrontendApiUrl}'/>/npm/@clerk/ui@1/dist/ui.browser.js"></script>
+        <script defer crossorigin="anonymous" data-clerk-publishable-key="<c:out value='${clerkPublishableKey}'/>" src="<c:out value='${clerkFrontendApiUrl}'/>/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>
+    </c:if>
 
     <script>
         (() => {
@@ -251,6 +316,154 @@
                     activeCuisine = chip.dataset.cuisine || '';
                     applyFilterAndSort();
                 });
+            });
+
+            // --- Order + First-time QR Flow ---
+            let clerkInstance = null;
+            let clerkReady = false;
+            const ensureClerk = async () => {
+                if (clerkReady) return clerkInstance;
+                if (!window.Clerk) return null;
+                try {
+                    await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+                    clerkInstance = window.Clerk;
+                } catch (e) {
+                    clerkInstance = null;
+                }
+                clerkReady = true;
+                return clerkInstance;
+            };
+
+            const guestBackdrop = document.getElementById('fe-guest-order-backdrop');
+            const authBackdrop = document.getElementById('fe-auth-order-backdrop');
+            const guestRestoName = document.getElementById('fe-guest-resto-name');
+            const guestQrBox = document.getElementById('fe-guest-qr-box');
+            const guestQrCaption = document.getElementById('fe-guest-qr-caption');
+            const guestDesktopBtn = document.getElementById('fe-guest-desktop-signup');
+            const guestToggleBtn = document.getElementById('fe-guest-toggle-site-qr');
+
+            const authRestoName = document.getElementById('fe-auth-resto-name');
+            const articleSelect = document.getElementById('fe-order-article');
+            const orderForm = document.getElementById('fe-auth-order-form');
+            const orderFeedback = document.getElementById('fe-order-feedback');
+            let currentRestoId = null;
+            let showingSiteQr = false;
+
+            const renderGuestQr = (restoId) => {
+                const base = window.FE_PUBLIC_BASE_URL || window.location.origin;
+                const redirectPath = '/foodexpress-core/restaurants?order=' + encodeURIComponent(restoId);
+                const signupUrl = base + '/foodexpress-core/login?mode=signup&redirect=' + encodeURIComponent(redirectPath);
+                const siteUrl = base + '/foodexpress-core/restaurants';
+                const targetUrl = showingSiteQr ? siteUrl : signupUrl;
+                window.FE_RENDER_QR(guestQrBox, targetUrl, 190);
+                guestQrCaption.textContent = targetUrl;
+                guestToggleBtn.textContent = showingSiteQr ? 'QR : Creer un compte' : 'Voir le site sur telephone';
+                guestDesktopBtn.href = '${pageContext.request.contextPath}/login?mode=signup&redirect=' + encodeURIComponent(redirectPath);
+            };
+
+            const openOrderModal = async (restoId, restoName, cuisine) => {
+                currentRestoId = restoId;
+                const clerk = await ensureClerk();
+                if (!clerk || !clerk.user) {
+                    showingSiteQr = false;
+                    guestRestoName.textContent = restoName;
+                    renderGuestQr(restoId);
+                    guestBackdrop.hidden = false;
+                    guestBackdrop.style.display = 'flex';
+                    return;
+                }
+
+                authRestoName.textContent = restoName + ' (' + cuisine + ')';
+                orderFeedback.style.display = 'none';
+                articleSelect.innerHTML = '<option value="">Chargement des plats...</option>';
+                authBackdrop.hidden = false;
+                authBackdrop.style.display = 'flex';
+                try {
+                    const token = await clerk.session.getToken();
+                    const res = await fetch('/api/v1/restaurants/' + encodeURIComponent(restoId) + '/articles', {
+                        headers: token ? { Authorization: 'Bearer ' + token } : {}
+                    });
+                    const articles = res.ok ? await res.json() : [];
+                    if (!articles.length) {
+                        articleSelect.innerHTML = '<option value="">Aucun plat disponible</option>';
+                    } else {
+                        articleSelect.innerHTML = articles.map((a) =>
+                            '<option value="' + a.id + '">' + a.name + ' (' + a.price + ' MAD)</option>'
+                        ).join('');
+                    }
+                } catch (err) {
+                    articleSelect.innerHTML = '<option value="">Erreur de chargement</option>';
+                }
+            };
+
+            document.querySelectorAll('.fe-order-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    openOrderModal(btn.dataset.id, btn.dataset.name, btn.dataset.cuisine);
+                });
+            });
+
+            guestToggleBtn.addEventListener('click', () => {
+                showingSiteQr = !showingSiteQr;
+                if (currentRestoId) renderGuestQr(currentRestoId);
+            });
+
+            const closeModals = () => {
+                guestBackdrop.hidden = true;
+                guestBackdrop.style.display = 'none';
+                authBackdrop.hidden = true;
+                authBackdrop.style.display = 'none';
+            };
+            document.getElementById('fe-close-guest-order').addEventListener('click', closeModals);
+            document.getElementById('fe-close-auth-order').addEventListener('click', closeModals);
+            guestBackdrop.addEventListener('click', (e) => { if (e.target === guestBackdrop) closeModals(); });
+            authBackdrop.addEventListener('click', (e) => { if (e.target === authBackdrop) closeModals(); });
+
+            orderForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const articleId = Number(articleSelect.value);
+                if (!articleId || !clerkInstance?.session) return;
+                const submitBtn = document.getElementById('fe-order-submit');
+                submitBtn.disabled = true;
+                orderFeedback.style.display = 'block';
+                orderFeedback.textContent = 'Envoi de la commande...';
+                try {
+                    const token = await clerkInstance.session.getToken();
+                    const payload = {
+                        restaurantId: Number(currentRestoId),
+                        lines: [{ articleId, quantity: Number(document.getElementById('fe-order-qty').value || 1), note: '' }],
+                        paymentMethod: document.getElementById('fe-order-pay').value,
+                        street: document.getElementById('fe-order-street').value.trim(),
+                        city: 'Meknes'
+                    };
+                    const res = await fetch('/api/v1/orders', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: 'Bearer ' + token
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) {
+                        const created = await res.json();
+                        orderFeedback.innerHTML = 'Commande confirmee (<strong>#' + (created.id || '') + '</strong>). <a href="${pageContext.request.contextPath}/tracking">Suivre en direct</a>';
+                    } else {
+                        const txt = await res.text();
+                        orderFeedback.textContent = 'Erreur (' + res.status + '): ' + txt.slice(0, 180);
+                    }
+                } catch (err) {
+                    orderFeedback.textContent = 'Erreur reseau: ' + err.message;
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            });
+
+            window.addEventListener('load', async () => {
+                await ensureClerk();
+                const preOrder = new URLSearchParams(window.location.search).get('order');
+                if (preOrder) {
+                    const btn = document.querySelector('.fe-order-btn[data-id="' + preOrder + '"]');
+                    if (btn) openOrderModal(btn.dataset.id, btn.dataset.name, btn.dataset.cuisine);
+                }
             });
         })();
     </script>

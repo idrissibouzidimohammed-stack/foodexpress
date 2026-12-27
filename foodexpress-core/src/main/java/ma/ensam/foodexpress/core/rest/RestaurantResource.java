@@ -40,6 +40,12 @@ public class RestaurantResource {
     }
 
     @GET
+    @Path("/{id}/articles")
+    public Response articles(@PathParam("id") Long id) {
+        return Response.ok(searchService.listArticles(id)).build();
+    }
+
+    @GET
     @Path("/references")
     public Response references() {
         return Response.ok(java.util.Map.of(
