@@ -1,19 +1,70 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fe" tagdir="/WEB-INF/tags" %>
-<fe:layout title="Connexion (Clerk)">
-    <div class="card">
-        <h2>Authentification Clerk</h2>
-        <p id="clerk-status">Chargement de Clerk...</p>
-        <div id="user-button" style="margin:12px 0;"></div>
-        <div id="sign-in-box"></div>
-        <div id="account-panel" style="display:none;margin-top:16px;">
-            <p><strong>Utilisateur :</strong> <span id="user-email"></span></p>
-            <p><strong>R&ocirc;le :</strong> <span id="user-role">CLIENT</span></p>
-            <button type="button" class="btn" id="test-api-btn">Tester API prot&eacute;g&eacute;e (/api/v1/restaurants)</button>
-            <pre id="api-result" style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto;margin-top:12px;display:none;"></pre>
+<fe:layout title="Connexion">
+    <style>
+        .fe-auth-wrap {
+            max-width: 520px;
+            margin: 24px auto 0;
+        }
+        .fe-auth-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .fe-session-box {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--hairline);
+            display: none;
+        }
+        .fe-session-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            font-size: 14px;
+        }
+        .fe-api-pre {
+            background: #1c1a18;
+            color: #efe9de;
+            padding: 16px;
+            border-radius: var(--radius-md);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.5;
+            overflow: auto;
+            margin-top: 12px;
+            display: none;
+        }
+    </style>
+
+    <div class="fe-auth-wrap">
+        <div class="fe-card">
+            <div class="fe-auth-head">
+                <h1 style="font-size:22px;font-weight:500;margin:0;">Connexion FoodExpress</h1>
+                <div id="user-button"></div>
+            </div>
+            <p id="clerk-status" style="color:var(--text-secondary);font-size:14px;margin:0 0 16px;">Chargement de Clerk</p>
+            <div id="sign-in-box"></div>
+            <div id="account-panel" class="fe-session-box">
+                <div class="fe-session-row">
+                    <span style="color:var(--text-muted);">Utilisateur</span>
+                    <span id="user-email" class="fe-mono" style="font-size:13px;"></span>
+                </div>
+                <div class="fe-session-row">
+                    <span style="color:var(--text-muted);">Role</span>
+                    <span id="user-role" class="fe-badge">CLIENT</span>
+                </div>
+                <div style="margin-top:16px;">
+                    <button type="button" class="fe-btn fe-btn-primary" id="test-api-btn">Tester API protegee (/api/v1/restaurants)</button>
+                </div>
+                <pre id="api-result" class="fe-api-pre"></pre>
+            </div>
         </div>
     </div>
+
     <c:if test="${not empty clerkPublishableKey and not empty clerkFrontendApiUrl}">
         <script defer crossorigin="anonymous" src="<c:out value='${clerkFrontendApiUrl}'/>/npm/@clerk/ui@1/dist/ui.browser.js"></script>
         <script
@@ -35,7 +86,7 @@
                     }
                     await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
                     if (clerk.user) {
-                        statusEl.textContent = "Connect\u00e9 via Clerk.";
+                        statusEl.textContent = "Session active via Clerk.";
                         clerk.mountUserButton(document.getElementById("user-button"), {
                             afterSignOutUrl: window.location.pathname
                         });
@@ -58,7 +109,7 @@
                             }
                         });
                     } else {
-                        statusEl.textContent = "Connecte-toi ou cr\u00e9e un compte FoodExpress avec Clerk :";
+                        statusEl.textContent = "Connectez-vous ou creez un compte FoodExpress :";
                         clerk.mountSignIn(document.getElementById("sign-in-box"), {
                             fallbackRedirectUrl: window.location.pathname,
                             signUpFallbackRedirectUrl: window.location.pathname
@@ -71,6 +122,6 @@
         </script>
     </c:if>
     <c:if test="${empty clerkPublishableKey or empty clerkFrontendApiUrl}">
-        <script>document.getElementById("clerk-status").textContent = "Variables CLERK_PUBLISHABLE_KEY / CLERK_FRONTEND_API_URL non configur\u00e9es.";</script>
+        <script>document.getElementById("clerk-status").textContent = "Variables CLERK_PUBLISHABLE_KEY / CLERK_FRONTEND_API_URL non configurees.";</script>
     </c:if>
 </fe:layout>
