@@ -1,0 +1,37 @@
+server:
+  port: 8085
+spring:
+  application:
+    name: notification-service
+  data:
+    mongodb:
+      uri: mongodb://${MONGO_ROOT_USER:foodexpress_mongo}:${MONGO_ROOT_PASSWORD:change_me}@${MONGO_HOST:mongodb}:27017/${MONGO_DB_NAME:notifications_db}?authSource=admin
+  mail:
+    host: ${SMTP_HOST:mailhog}
+    port: ${SMTP_PORT:1025}
+  artemis:
+    mode: native
+    broker-url: tcp://${ARTEMIS_HOST:artemis}:61616
+    user: ${ARTEMIS_USER:artemis}
+    password: ${ARTEMIS_PASSWORD:change_me}
+  jms:
+    pub-sub-domain: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/foodexpress}
+smtp:
+  from: ${SMTP_FROM:noreply@foodexpress.local}
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://discovery-server:8761/eureka}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
