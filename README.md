@@ -1,8 +1,9 @@
 # FoodExpress — Plateforme distribuée de commande et de livraison de repas
 
-![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)
+[![CI Pipeline](https://github.com/idrissibouzidimohammed-stack/foodexpress/actions/workflows/ci.yml/badge.svg)](https://github.com/idrissibouzidimohammed-stack/foodexpress/actions/workflows/ci.yml)
+[![Release GHCR](https://github.com/idrissibouzidimohammed-stack/foodexpress/actions/workflows/release.yml/badge.svg)](https://github.com/idrissibouzidimohammed-stack/foodexpress/actions/workflows/release.yml)
 ![Java](https://img.shields.io/badge/Java-21%20LTS-orange)
-![Jakarta EE](https://img.shields.io/badge/Jakarta%20EE-10%20(WildFly%2031)-red)
+![Jakarta EE](https://img.shields.io/badge/Jakarta%20EE-10%20(WildFly%2035)-red)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-brightgreen)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
 
@@ -139,6 +140,8 @@ Authentification gérée via **Clerk** (`https://localhost:8443/core/login` ou `
 
 ## 7. Documentation complémentaire
 
-- Rapport technique & diagrammes UML : [docs/RAPPORT_TECHNIQUE.md](docs/RAPPORT_TECHNIQUE.md)
+- Rapport technique (LaTeX & Markdown) : [docs/rapport-technique.tex](docs/rapport-technique.tex) · [docs/RAPPORT_TECHNIQUE.md](docs/RAPPORT_TECHNIQUE.md)
 - Contrat WSDL SOAP : [docs/WSDL/PaymentProviderService.wsdl](docs/WSDL/PaymentProviderService.wsdl)
 - Collection Postman : [docs/postman/FoodExpress.postman_collection.json](docs/postman/FoodExpress.postman_collection.json)
+- Accès mobile par QR code : bouton **Mobile** dans la barre de navigation ou sur `/foodexpress-core/login`
+- Vidéo de démonstration (5 min max) : *(lien à ajouter après enregistrement)*

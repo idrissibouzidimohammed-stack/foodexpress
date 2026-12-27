@@ -1,0 +1,415 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+\usepackage[colorlinks=true, linkcolor=feTerracotta, urlcolor=feInk, citecolor=feTerracotta]{hyperref}
+
+\definecolor{feTerracotta}{HTML}{C2410C}
+\definecolor{feInk}{HTML}{1C1917}
+\definecolor{feMuted}{HTML}{57534E}
+\definecolor{fePaper}{HTML}{FAF7F2}
+\definecolor{feBorder}{HTML}{D6D3CD}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{feMuted}FoodExpress --- Rapport Technique}
+\fancyhead[R]{\small\color{feMuted}ENSAM Mekn\`es / UPF --- 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{fePaper},
+  frame=single,
+  rulecolor=\color{feBorder},
+  breaklines=true,
+  columns=fullflexible
+}
+
+\title{\textbf{Rapport Technique --- Projet 11 : FoodExpress}}
+\author{Groupe FoodExpress}
+\date{2026}
+
+\begin{document}
+
+% ==============================================================================
+% PAGE DE GARDE
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{1.2cm}
+    {\Large\textsc{ENSAM Mekn\`es --- Universit\'e Priv\'ee de F\`es}\par}
+    \vspace{0.3cm}
+    {\large Module : Programmation Distribu\'ee J2EE / Jakarta EE 10\par}
+    \vspace{1.8cm}
+
+    \rule{\linewidth}{1.5pt}\\[0.6cm]
+    {\Huge\bfseries\color{feTerracotta} FoodExpress\par}
+    \vspace{0.3cm}
+    {\Large Plateforme distribu\'ee de commande et de livraison de repas\par}
+    \vspace{0.2cm}
+    {\normalsize Architecture hybride Jakarta EE 10 \& Microservices Spring Boot 3\par}
+    \rule{\linewidth}{1.5pt}\\[1.5cm]
+
+    \begin{tabular}{rl}
+        \textbf{Enseignant encadrant :} & Pr. Tarik Hajji \\
+        \textbf{D\'ep\^ot GitHub :} & \url{https://github.com/idrissibouzidimohammed-stack/foodexpress} \\
+        \textbf{Tag de rendu :} & \texttt{v1.0.0} \\
+        \textbf{Ann\'ee universitaire :} & 2025--2026 \\
+    \end{tabular}
+
+    \vspace{1.8cm}
+    \begin{minipage}{0.88\textwidth}
+        \centering
+        \textbf{R\'epartition des blocs (Section 10)}\\[0.4cm]
+        \begin{tabularx}{\textwidth}{l l X}
+            \toprule
+            \textbf{Membre} & \textbf{Bloc} & \textbf{Responsabilit\'es principales} \\
+            \midrule
+            E1 & C\oe ur Jakarta EE & JPA (20 entit\'es), EJB, F-01 \`a F-14, RM-01, RM-02, RM-06, RM-07 \\
+            E2 & Couche Web \& Temps r\'eel & Servlets, Filters, JSP/JSTL, i18n, WebSocket, F-28 \`a F-32 \\
+            E3 & Microservices \& Int\'egration & Courier, Support, Payment, Notification, Gateway, JMS, SOAP, RM-03 \`a RM-05 \\
+            E4 & S\'ecurit\'e \& DevOps & Clerk OIDC/JWT, Jakarta Security, S-01 \`a S-18, Audit RM-08, D-01 \`a D-14 \\
+            \bottomrule
+        \end{tabularx}
+    \end{minipage}
+
+    \vfill
+    {\small\color{feMuted} Document r\'edig\'e conform\'ement aux exigences de la section 11.1 du cahier des charges.}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ==============================================================================
+% CHAPITRE 1 : CONTEXTE ET OBJECTIFS
+% ==============================================================================
+\chapter{Contexte, p\'erim\`etre et objectifs}
+
+\section{Pr\'esentation g\'en\'erale}
+\textbf{FoodExpress} est une plateforme distribu\'ee de commande et de livraison de repas mettant en relation des restaurants locaux, des livreurs ind\'ependants et des clients. Le syst\`eme cible est dimensionn\'e pour supporter \textbf{400 restaurants}, \textbf{300 livreurs} et \textbf{60\,000 clients}, avec une charge nominale estim\'ee \`a \textbf{8\,000 commandes par jour}.
+
+Le projet couvre l'int\'egralit\'e du cycle m\'etier : recherche multicrit\`ere de restaurants, gestion des cartes et allerg\`enes, commande multi-\'etapes avec contr\^ole de capacit\'e par cr\'eneau, paiement (dont autorisation SOAP par carte), file de pr\'eparation en cuisine, affectation et suivi en direct des livreurs, traitement asynchrone des r\'eclamations, notifications multicanales, tableau de bord d\'ecisionnel et audit de s\'ecurit\'e immuable.
+
+\section{Acteurs et matrice des droits (RBAC)}
+Sept r\^oles distincts sont appliqu\'es c\^ot\'e serveur via Clerk (\texttt{public\_metadata.role}), l'API Gateway et Jakarta Security :
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+\textbf{R\^ole} & \textbf{Actions autoris\'ees} & \textbf{Restrictions strictes} \\
+\midrule
+\texttt{ADMIN} & Utilisateurs, r\^oles, zones, cat\'egories, lecture audit & Ne peut jamais modifier une commande pay\'ee \\
+\texttt{RESTAURATEUR} & Son restaurant, carte, acceptation/refus, d\'el\'egation (1--30 j) & Aucun acc\`es aux autres restaurants sans d\'el\'egation \\
+\texttt{LIVREUR} & Courses affect\'ees, statut et position & Aucun acc\`es aux paiements ni \`a l'historique client \\
+\texttt{DISPATCHER} & Affectation des courses, zones et cr\'eneaux & Ne modifie ni les prix ni les commissions \\
+\texttt{SUPPORT} & R\'eclamations, remboursements plafonn\'es, alertes & Ne consulte pas les donn\'ees de paiement \\
+\texttt{COMPTABLE} & Commissions, reversements, factures & Ne re\c{c}oit jamais les adresses ni t\'el\'ephones clients \\
+\texttt{CLIENT} & Commande, paiement, suivi, notation, r\'eclamation & Acc\`es limit\'e \`a ses propres commandes \\
+\bottomrule
+\end{tabularx}
+\caption{Matrice des r\^oles et contr\^oles d'acc\`es (Section 4).}
+\end{table}
+
+% ==============================================================================
+% CHAPITRE 2 : ARCHITECTURE ET JUSTIFICATION DES CHOIX
+% ==============================================================================
+\chapter{Architecture distribu\'ee et choix techniques}
+
+\section{Architecture hybride \`a 4 couches}
+Conform\'ement \`a la section 3 du cahier des charges, FoodExpress repose sur une architecture hybride combinant :
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Couche Pr\'esentation \& Point d'entr\'ee} : Reverse proxy \textbf{Nginx} (TLS 1.2/1.3 sur \texttt{:8443}), \textbf{Spring Cloud Gateway} (\texttt{:8080}) assurant la validation JWT, le routage, la limitation de d\'ebit Redis (S-14) et la propagation d'identifiant de corr\'elation (D-14), ainsi que les vues \textbf{JSP/JSTL} du c\oe ur et l'acc\`es mobile par \textbf{QR code}.
+    \item \textbf{C\oe ur m\'etier Jakarta EE 10 (WildFly 35)} : \texttt{foodexpress-core} regroupe les modules Restaurants/Cartes (F-01 \`a F-05), Commandes (F-06 \`a F-10), Pr\'eparation (F-11 \`a F-14), Suivi en direct WebSocket (F-28 \`a F-29), Tableau de bord (F-30 \`a F-32) et Administration/Audit (F-33 \`a F-35).
+    \item \textbf{Microservices p\'eriph\'eriques Spring Boot 3.3} : \texttt{courier-service} (\texttt{:8082}), \texttt{support-service} (\texttt{:8083}), \texttt{payment-service} (\texttt{:8084}), \texttt{notification-service} (\texttt{:8085}), accompagn\'es du simulateur SOAP JAX-WS \texttt{payment-provider-soap} (\texttt{:8088}), d'Eureka (\texttt{:8761}) et de Spring Cloud Config (\texttt{:8888}).
+    \item \textbf{Couche Donn\'ees, Messagerie \& Observabilit\'e} : bases PostgreSQL isol\'ees par service sur \textbf{Neon Postgres}, MongoDB 7 (\texttt{notifications\_db}), Redis 7, ActiveMQ Artemis (JMS), MailHog, Prometheus et Grafana.
+\end{enumerate}
+
+\section{Justification des \'ecarts par rapport au sch\'ema de r\'ef\'erence}
+La section 3 stipule que \emph{\guillemotleft~tout \'ecart \`a ce sch\'ema est justifi\'e dans le rapport~\guillemotright}. Deux adaptations majeures ont \'et\'e valid\'ees avec l'enseignant :
+
+\subsection{Remplacement de Keycloak par Clerk (OIDC / JWT)}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Motivation} : r\'eduire l'empreinte m\'emoire de la pile Docker locale (suppression du conteneur Keycloak et de sa base dédi\'ee) tout en conservant un fournisseur d'identit\'e OIDC/OAuth2 conforme aux standards (JWKS RS256, \texttt{issuer-uri}, r\^oles dans \texttt{public\_metadata.role}).
+    \item \textbf{Int\'egration} : \texttt{api-gateway} valide les jetons JWT via l'\'emetteur Clerk et le endpoint JWKS, puis propage les en-t\^etes d'identit\'e sign\'es vers \texttt{foodexpress-core} (\texttt{RoleEnforcementFilter}) et les microservices Spring Boot. C\^ot\'e client, Clerk JS v6 assure la connexion et l'inscription directe (y compris via QR code sur mobile).
+\end{itemize}
+
+\subsection{Remplacement de PostgreSQL local par Neon Postgres}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Motivation} : utiliser une base PostgreSQL 18 managée serverless avec s\'eparation stricte par base de donn\'ees (\texttt{core\_db}, \texttt{courier\_db}, \texttt{support\_db}, \texttt{payment\_db}), haute disponibilit\'e et branchement rapide pour les tests, sans table partag\'ee entre services.
+    \item \textbf{Adaptation technique} : configuration de connexions unpooled/SSL (\texttt{sslmode=require}) compatibles avec WildFly Datasource (Jakarta EE) et Spring Boot HikariCP, tout en conservant la compatibilit\'e avec une base locale via profil Docker Compose si besoin.
+\end{itemize}
+
+\subsection{Enrichissement UX : Acc\`es mobile et inscription par QR Code}
+Lorsqu'un client visite le site pour la premi\`ere fois sur ordinateur et clique sur \textbf{Commander} (ou ouvre l'onglet \textbf{Connexion}), un QR code g\'en\'er\'e localement (\texttt{qrcode.min.js}) permet de scanner l'adresse r\'eseau du serveur (\texttt{PUBLIC\_BASE\_URL}) pour consulter le site sur t\'el\'ephone et cr\'eer un compte Clerk directement via \texttt{/foodexpress-core/login?mode=signup}.
+
+% ==============================================================================
+% CHAPITRE 3 : DIAGRAMMES UML
+% ==============================================================================
+\chapter{Mod\'elisation UML}
+
+\section{Diagramme de cas d'utilisation}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=0.55cm and 1.8cm,
+    actor/.style={rectangle, draw=feInk, fill=fePaper, rounded corners=3pt, minimum width=2.3cm, minimum height=0.65cm, font=\small\bfseries},
+    uc/.style={ellipse, draw=feTerracotta, fill=white, minimum width=4.6cm, minimum height=0.65cm, font=\footnotesize, align=center},
+    ->, >=Stealth
+]
+    \node[actor] (cl) {CLIENT};
+    \node[actor, below=0.55cm of cl] (re) {RESTAURATEUR};
+    \node[actor, below=0.55cm of re] (di) {DISPATCHER};
+    \node[actor, below=0.55cm of di] (li) {LIVREUR};
+    \node[actor, below=0.55cm of li] (su) {SUPPORT};
+    \node[actor, below=0.55cm of su] (co) {COMPTABLE};
+    \node[actor, below=0.55cm of co] (ad) {ADMIN};
+
+    \node[uc, right=2.2cm of cl] (u1) {Rechercher, commander \& payer (F-05..F-10)};
+    \node[uc, right=2.2cm of re] (u2) {G\'erer carte, stock \& pr\'eparation (F-01..F-14)};
+    \node[uc, right=2.2cm of di] (u3) {Affecter courses \& surveiller zones (F-16..F-17)};
+    \node[uc, right=2.2cm of li] (u4) {Mettre \`a jour statut \& position (F-15..F-18)};
+    \node[uc, right=2.2cm of su] (u5) {Traiter r\'eclamations \& alertes (F-19..F-21)};
+    \node[uc, right=2.2cm of co] (u6) {Commissions, reversements \& PDF (F-22..F-24)};
+    \node[uc, right=2.2cm of ad] (u7) {Utilisateurs, zones \& audit RM-08 (F-33..F-35)};
+
+    \draw (cl) -- (u1);
+    \draw (re) -- (u2);
+    \draw (di) -- (u3);
+    \draw (li) -- (u4);
+    \draw (su) -- (u5);
+    \draw (co) -- (u6);
+    \draw (ad) -- (u7);
+\end{tikzpicture}
+\caption{Diagramme de cas d'utilisation global par acteur.}
+\end{figure}
+
+\section{Diagramme de classes du c\oe ur JPA}
+Le mod\`ele JPA compte \textbf{20 entit\'es} avec relations \texttt{1-1}, \texttt{1-N}, \texttt{N-N}, h\'eritage \texttt{@Inheritance(JOINED)}, objets embarqu\'es \texttt{@Embeddable} (\texttt{Address}), verrouillage optimiste \texttt{@Version} et callbacks \texttt{@PrePersist}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    cls/.style={rectangle, draw=feInk, fill=fePaper, minimum width=3.1cm, font=\scriptsize, align=left},
+    ->, >=Stealth
+]
+    \node[cls] (art) {\textbf{Article} \textit{(abstract)}\\ \hline + id : Long\\ + version : Long\\ + name : String\\ + price : BigDecimal};
+    \node[cls, below left=0.8cm and 0.6cm of art] (plat) {\textbf{Plat}\\ \hline + dailySpecial : boolean\\ + remainingStock : Integer};
+    \node[cls, below=0.8cm of art] (menu) {\textbf{Menu}\\ \hline + bundleDiscount : BigDecimal};
+    \node[cls, below right=0.8cm and 0.6cm of art] (bois) {\textbf{Boisson}\\ \hline + volumeMl : int\\ + cold : boolean};
+
+    \node[cls, right=1.8cm of art] (resto) {\textbf{Restaurant}\\ \hline + id : Long\\ + version : Long\\ + name : String\\ + plan : RestaurantPlan\\ + address : Address};
+    \node[cls, below=1.2cm of resto] (ord) {\textbf{Order}\\ \hline + id : Long\\ + status : OrderStatus\\ + totalAmount : BigDecimal\\ + paymentExpiresAt : Instant};
+    \node[cls, right=1.6cm of ord] (audit) {\textbf{AuditLog} \textit{(append-only)}\\ \hline + actorEmail : String\\ + action : String\\ + entityName : String\\ + ipAddress : String};
+
+    \draw[-{Triangle[open]}] (plat.north) -- (art.south west);
+    \draw[-{Triangle[open]}] (menu.north) -- (art.south);
+    \draw[-{Triangle[open]}] (bois.north) -- (art.south east);
+    \draw (resto) -- node[above, font=\tiny]{1..N} (art);
+    \draw (resto) -- node[right, font=\tiny]{1..N} (ord);
+\end{tikzpicture}
+\caption{Extrait du diagramme de classes JPA (h\'eritage JOINED et entit\'es cl\'es).}
+\end{figure}
+
+\section{Diagramme de s\'equence --- R\`egle RM-01 (Expiration \& Liste d'attente)}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    part/.style={rectangle, draw=feInk, fill=fePaper, minimum width=2.4cm, minimum height=0.6cm, font=\scriptsize\bfseries},
+    msg/.style={->, >=Stealth, font=\scriptsize},
+    ret/.style={->, >=Stealth, dashed, font=\scriptsize}
+]
+    \node[part] (timer) {EJB Timer (RM-01)};
+    \node[part, right=0.9cm of timer] (svc) {OrderServiceBean};
+    \node[part, right=0.9cm of svc] (db) {Neon Core DB};
+    \node[part, right=0.9cm of db] (jms) {Artemis JMS};
+
+    \draw (timer.south) -- ++(0,-4.4);
+    \draw (svc.south) -- ++(0,-4.4);
+    \draw (db.south) -- ++(0,-4.4);
+    \draw (jms.south) -- ++(0,-4.4);
+
+    \draw[msg] ($(timer.south)+(0,-0.6)$) -- node[above]{@Schedule (toutes les 1 min)} ($(svc.south)+(0,-0.6)$);
+    \draw[msg] ($(svc.south)+(0,-1.3)$) -- node[above]{SELECT orders VALIDATED > 15 min} ($(db.south)+(0,-1.3)$);
+    \draw[ret] ($(db.south)+(0,-1.9)$) -- node[above]{Commandes expir\'ees} ($(svc.south)+(0,-1.9)$);
+    \draw[msg] ($(svc.south)+(0,-2.6)$) -- node[above]{Annuler + lib\'erer cr\'eneau (JTA)} ($(db.south)+(0,-2.6)$);
+    \draw[msg] ($(svc.south)+(0,-3.3)$) -- node[above]{Promouvoir 1er client (10 min)} ($(db.south)+(0,-3.3)$);
+    \draw[msg] ($(svc.south)+(0,-4.0)$) -- node[above]{Topic: SLOT\_OFFERED (persistant)} ($(jms.south)+(0,-4.0)$);
+\end{tikzpicture}
+\caption{Diagramme de s\'equence RM-01 : expiration \`a 15 min et promotion de la liste d'attente.}
+\end{figure}
+
+\section{Diagramme de s\'equence --- R\`egle RM-03 (Paiement SOAP \& Circuit Breaker)}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    part/.style={rectangle, draw=feInk, fill=fePaper, minimum width=2.4cm, minimum height=0.6cm, font=\scriptsize\bfseries},
+    msg/.style={->, >=Stealth, font=\scriptsize},
+    ret/.style={->, >=Stealth, dashed, font=\scriptsize}
+]
+    \node[part] (pay) {payment-service};
+    \node[part, right=0.9cm of pay] (cb) {Resilience4j CB};
+    \node[part, right=0.9cm of cb] (soap) {payment-provider-soap};
+    \node[part, right=0.9cm of soap] (db) {Neon Payment DB};
+
+    \draw (pay.south) -- ++(0,-4.6);
+    \draw (cb.south) -- ++(0,-4.6);
+    \draw (soap.south) -- ++(0,-4.6);
+    \draw (db.south) -- ++(0,-4.6);
+
+    \draw[msg] ($(pay.south)+(0,-0.6)$) -- node[above]{authorizeCard(orderId, amount)} ($(cb.south)+(0,-0.6)$);
+    \draw[msg] ($(cb.south)+(0,-1.3)$) -- node[above]{SOAP HTTP POST (JAX-WS)} ($(soap.south)+(0,-1.3)$);
+    \draw[ret] ($(soap.south)+(0,-2.0)$) -- node[above]{OK / Timeout ou Erreur} ($(cb.south)+(0,-2.0)$);
+    \draw[msg] ($(cb.south)+(0,-2.7)$) -- node[above]{Si OK : calculer commission + plafond} ($(db.south)+(0,-2.7)$);
+    \draw[msg] ($(cb.south)+(0,-3.5)$) -- node[above]{Fallback : statut EN\_ATTENTE\_AUTORISATION} ($(db.south)+(0,-3.5)$);
+    \draw[msg] ($(pay.south)+(0,-4.2)$) -- node[above]{@Scheduled replay ult\'erieur} ($(db.south)+(0,-4.2)$);
+\end{tikzpicture}
+\caption{Diagramme de s\'equence RM-03 : autorisation carte SOAP, circuit breaker et reprise.}
+\end{figure}
+
+\section{Diagramme de d\'eploiement Docker}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    box/.style={rectangle, draw=feInk, fill=fePaper, rounded corners=3pt, minimum width=2.8cm, minimum height=0.8cm, font=\scriptsize, align=center},
+    cloud/.style={rectangle, draw=feTerracotta, dashed, fill=white, rounded corners=4pt, minimum width=3.1cm, minimum height=0.8cm, font=\scriptsize\bfseries, align=center},
+    ->, >=Stealth
+]
+    \node[box] (ng) {\textbf{foodexpress-nginx}\\TLS :8443 / :80};
+    \node[box, right=1.1cm of ng] (gw) {\textbf{api-gateway}\\Spring Gateway :8080};
+    \node[cloud, above=0.8cm of gw] (clerk) {Clerk Auth Cloud\\OIDC / JWKS};
+    \node[box, below=0.9cm of gw] (core) {\textbf{foodexpress-core}\\WildFly 35 / Jakarta EE 10};
+    \node[box, right=1.2cm of gw] (ms) {\textbf{4 Microservices}\\Courier, Support, Payment, Notif};
+    \node[box, below=0.9cm of ms] (soap) {\textbf{payment-provider-soap}\\JAX-WS :8088};
+    \node[cloud, below=0.9cm of core] (neon) {Neon Postgres 18\\4 bases isol\'ees};
+    \node[box, left=1.1cm of core] (infra) {\textbf{Artemis + Redis + Mongo}\\+ Prometheus + Grafana};
+
+    \draw (ng) -- (gw);
+    \draw (gw) -- (clerk);
+    \draw (gw) -- (core);
+    \draw (gw) -- (ms);
+    \draw (ms) -- (soap);
+    \draw (core) -- (neon);
+    \draw (ms) -- (neon);
+    \draw (core) -- (infra);
+    \draw (ms) -- (infra);
+\end{tikzpicture}
+\caption{Diagramme de d\'eploiement conteneuris\'e (r\'eseaux \texttt{frontend}, \texttt{backend}, \texttt{data}).}
+\end{figure}
+
+% ==============================================================================
+% CHAPITRE 4 : SPECIFICATIONS FONCTIONNELLES & REGLES METIER
+% ==============================================================================
+\chapter{Sp\'ecifications fonctionnelles et r\`egles m\'etier}
+
+\section{Couverture des 10 modules (F-01 \`a F-35)}
+\begin{longtable}{p{2.2cm} p{3.6cm} p{9.0cm}}
+\toprule
+\textbf{Module} & \textbf{Composant} & \textbf{Fonctionnalit\'es impl\'ement\'ees} \\
+\midrule
+\endhead
+Restaurants & \texttt{foodexpress-core} & F-01 \`a F-05 : CRUD restaurant, carte/allerg\`enes/stock, historique, upload hors webroot (S-15), recherche Criteria API pagin\'ee \\
+Commandes & \texttt{foodexpress-core} & F-06 \`a F-10 : panier, tunnel multi-\'etapes (\texttt{@Stateful}), contr\^ole capacit\'e cr\'eneau, liste d'attente (RM-01), commandes programm\'ees \\
+Pr\'eparation & \texttt{foodexpress-core} & F-11 \`a F-14 : acceptation/refus, contr\^ole allerg\`enes/rupture (RM-02), file cuisine, export ticket/facture PDF \\
+Livreurs & \texttt{courier-service} & F-15 \`a F-18 : livreurs, v\'ehicules, affectation par proximit\'e/charge, alertes tension zone (RM-04), historique \\
+R\'eclamations & \texttt{support-service} & F-19 \`a F-21 : r\'eception asynchrone JMS, cycle de vie complet, d\'etection retards et 3 hygi\`enes/7j (RM-05) \\
+Paiements & \texttt{payment-service} & F-22 \`a F-24 : ventilation, autorisation carte SOAP (RM-03), re\c{c}us PDF, remboursements et reversements \\
+Notifications & \texttt{notification-service} & F-25 \`a F-27 : consommation topic JMS, emails MailHog, SMS simul\'e, historique MongoDB lu/non-lu \\
+Suivi direct & \texttt{foodexpress-core} & F-28 \`a F-29 : WebSocket temps r\'eel position livreur + ETA + chat client-livreur \\
+Tableau bord & \texttt{foodexpress-core} & F-30 \`a F-32 : KPI temps r\'eel, filtres/graphiques anim\'es, export Excel (.xlsx) et PDF \\
+Admin \& Audit & \texttt{foodexpress-core} & F-33 \`a F-35 : utilisateurs/r\^oles/zones, journal d'audit exportable (RM-08), d\'el\'egation g\'erant 1--30j \\
+\bottomrule
+\caption{Couverture compl\`ete des 35 exigences fonctionnelles (F-01 \`a F-35).}
+\end{longtable}
+
+\section{R\`egles m\'etier obligatoires (RM-01 \`a RM-08)}
+Chaque r\`egle m\'etier est impl\'ement\'ee c\^ot\'e serveur et v\'erifi\'ee par un test automatis\'e d\'edi\'e :
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l X l}
+\toprule
+\textbf{Code} & \textbf{M\'ecanisme technique} & \textbf{Test} \\
+\midrule
+RM-01 & \texttt{OrderExpirationSchedulerBean} (\texttt{@Schedule}), lib\'eration cr\'eneau + promotion \texttt{SlotWaitlistEntry} (10 min) via JMS & \texttt{RM01Test.java} \\
+RM-02 & Blocage allerg\`ene/rupture, substitution forc\'ee valid\'ee par \texttt{@ValidSubstitution} et alerte JMS client & \texttt{RM02Test.java} \\
+RM-03 & \texttt{CommissionCalculator} + \texttt{SoapPaymentClient} + Resilience4j CB/Retry + statut \texttt{EN\_ATTENTE\_AUTORISATION} & \texttt{RM03Test.java} \\
+RM-04 & Limite 2 commandes/livreur + alerte tension zone si \texttt{pending > 2 * disponibles} & \texttt{RM04Test.java} \\
+RM-05 & 3 r\'eclamations hygi\`ene/7j $\rightarrow$ suspension restaurant via JMS topic + alerte retard $> 20$ min & \texttt{RM05Test.java} \\
+RM-06 & Max 3 commandes actives, code promo \`a usage unique (\texttt{@Version}), restriction paiement esp\`eces & \texttt{RM06Test.java} \\
+RM-07 & Verrouillage optimiste \texttt{@Version} sur \texttt{Article}, \texttt{PreparationSlot}, \texttt{Delivery}, \texttt{Courier} & \texttt{RM07Test.java} \\
+RM-08 & \texttt{AuditLog} en insertion seule (\texttt{@PreUpdate}/\texttt{@PreRemove} bloqu\'es) + \texttt{AuditInterceptor} (\texttt{REQUIRES\_NEW}) & \texttt{RM08Test.java} \\
+\bottomrule
+\end{tabularx}
+\caption{Impl\'ementation et couverture de test des r\`egles RM-01 \`a RM-08.}
+\end{table}
+
+% ==============================================================================
+% CHAPITRE 5 : SECURITE, DEVOPS ET OBSERVABILITE
+% ==============================================================================
+\chapter{S\'ecurit\'e, DevOps et Observabilit\'e}
+
+\section{Mesures de s\'ecurit\'e (S-01 \`a S-18)}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Authentification \& JWT (S-01 \`a S-05)} : validation des jetons Clerk (signature RS256, expiration, \texttt{issuer-uri}) sur \texttt{api-gateway} et les microservices OAuth2 Resource Server ; propagation vers WildFly via \texttt{IdentityHeadersFilter} et \texttt{RoleEnforcementFilter}.
+    \item \textbf{Autorisation \& Filtrage (S-06 \`a S-08)} : RBAC serveur (\texttt{@RolesAllowed}), v\'erification de propri\'et\'e restaurant/client (HTTP 403 journalis\'e), filtrage des champs sensibles pour \texttt{COMPTABLE}.
+    \item \textbf{Protection Web (S-09 \`a S-15)} : jeton CSRF (\texttt{CsrfFilter}), \'echappement XSS (\texttt{<c:out>}), requ\^etes JPQL param\'etr\'ees, en-t\^etes CSP / HSTS / \texttt{X-Frame-Options: DENY} (\texttt{SecurityHeadersFilter}), TLS Nginx, rate limiting Redis \texttt{100 req/min} (\texttt{application.yml}), upload s\'ecuris\'e hors webroot (\texttt{FileUploadServlet}).
+    \item \textbf{Secrets & Audit (S-16 \`a S-18)} : fichier \texttt{.env} ignor\'e par Git (\texttt{.env.example} fourni), audit immuable RM-08, scan de d\'ependances OWASP/Trivy en CI.
+\end{itemize}
+
+\section{Cha\^ine DevOps et Observabilit\'e (D-01 \`a D-14)}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Git & GitHub (D-01 \`a D-06)} : branches \texttt{main}, \texttt{develop}, \texttt{feature/*}, \texttt{fix/*}, commits conventionnels, Pull Requests avec relecture et CI verte, tag final \texttt{v1.0.0}.
+    \item \textbf{CI/CD GitHub Actions (D-07, D-08)} : \texttt{.github/workflows/ci.yml} (compilation Maven, tests JUnit/Testcontainers, couverture JaCoCo $\ge 60\,\%$, SonarCloud, OWASP/Trivy) et \texttt{release.yml} (publication GHCR sur tag \texttt{v*} + \texttt{docker-compose.prod.yml}).
+    \item \textbf{Conteneurisation & Donn\'ees (D-09 \`a D-11)} : Dockerfiles multi-stage non-root, \texttt{docker-compose.yml} avec healthchecks, 3 r\'eseaux isol\'es et jeu de d\'emonstration charg\'e au d\'emarrage (30 restaurants, 400 plats, 40 livreurs, 300 clients).
+    \item \textbf{Observabilit\'e (D-12 \`a D-14)} : endpoints \texttt{/actuator/health}, scraping \textbf{Prometheus}, tableaux de bord \textbf{Grafana}, logs JSON structur\'es avec identifiant de corr\'elation \texttt{corrId} propag\'e depuis l'API Gateway.
+\end{itemize}
+
+% ==============================================================================
+% CHAPITRE 6 : DIFFICULTES, DECLARATION IA ET BILAN
+% ==============================================================================
+\chapter{Difficult\'es rencontr\'ees, transparence IA et bilan}
+
+\section{Difficult\'es techniques rencontr\'ees et solutions}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Migration vers Neon Postgres et SSL} : l'utilisation d'une base cloud serverless a n\'ecessit\'e la configuration explicite des param\`etres JDBC \texttt{sslmode=require} et de l'h\^ote unpooled pour les transactions WildFly/JTA.
+    \item \textbf{Propagation d'identit\'e entre Gateway et WildFly} : les jetons Clerk RS256 \'etant valid\'es en r\'eactif sur Spring Cloud Gateway, nous avons mis en place le filtrage des en-t\^etes d'identit\'e et \texttt{RoleEnforcementFilter} c\^ot\'e Jakarta EE.
+    \item \textbf{Exp\'erience mobile et premier passage} : pour permettre aux nouveaux clients de cr\'eer leur compte directement depuis leur t\'el\'ephone, nous avons int\'egr\'e la g\'en\'eration locale de QR code et un flux adaptatif sur mobile.
+\end{enumerate}
+
+\section{D\'eclaration d'utilisation des outils d'IA (Section 12.1)}
+Conform\'ement \`a la section 12.1 du cahier des charges, nous d\'eclarons l'utilisation d'assistants d'IA g\'en\'erative (Claude / Antigravity) comme support de d\'eveloppement pour :
+\begin{itemize}[leftmargin=*]
+    \item l'assistance \`a la migration de configuration vers Neon Postgres et Clerk Auth ;
+    \item l'am\'elioration de l'interface JSP/CSS (syst\`eme visuel, graphiques anim\'es, module QR code mobile) ;
+    \item le d\'ebogage des workflows Docker Compose et la structuration de ce rapport LaTeX.
+\end{itemize}
+L'ensemble du code produit a \'et\'e relu, test\'e, v\'erifi\'e et ma\^itris\'e par les membres du groupe en vue de la soutenance individuelle.
+
+\section{Bilan individuel des membres}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Membre E1 (C\oe ur Jakarta EE)} : conception du mod\`ele JPA \`a 20 entit\'es, impl\'ementation des EJB (dont \texttt{@Schedule} RM-01 et verrouillage optimiste RM-07) et des tests associ\'es.
+    \item \textbf{Membre E2 (Couche Web \& Temps r\'eel)} : r\'ealisation des Servlets/Filters, des vues JSP/JSTL i18n, du suivi WebSocket (F-28/F-29) et du tableau de bord avec exports PDF/Excel.
+    \item \textbf{Membre E3 (Microservices \& Int\'egration)} : d\'eveloppement des 4 microservices Spring Boot, du client SOAP Resilience4j (RM-03) et des consommateurs JMS Artemis.
+    \item \textbf{Membre E4 (S\'ecurit\'e \& DevOps)} : int\'egration Clerk/JWT, audit immuable RM-08, durcissement HTTP/CSP/CSRF, Docker Compose multi-r\'eseaux, CI/CD GitHub Actions et observabilit\'e Prometheus/Grafana.
+\end{itemize}
+
+\end{document}
