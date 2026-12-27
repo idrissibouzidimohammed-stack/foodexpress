@@ -4,8 +4,32 @@
 <fe:layout title="Connexion">
     <style>
         .fe-auth-wrap {
-            max-width: 520px;
+            max-width: 920px;
             margin: 24px auto 0;
+        }
+        .fe-auth-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 0.85fr;
+            gap: 20px;
+            align-items: start;
+        }
+        .fe-qr-side {
+            text-align: center;
+        }
+        .fe-qr-frame {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            background: #fff;
+            border: 1px solid var(--hairline);
+            border-radius: var(--radius-md);
+            margin: 12px 0;
+        }
+        @media (max-width: 820px) {
+            .fe-auth-grid {
+                grid-template-columns: 1fr;
+            }
         }
         .fe-auth-head {
             display: flex;
@@ -41,30 +65,81 @@
     </style>
 
     <div class="fe-auth-wrap">
-        <div class="fe-card">
-            <div class="fe-auth-head">
-                <h1 style="font-size:22px;font-weight:500;margin:0;">Connexion FoodExpress</h1>
-                <div id="user-button"></div>
+        <div class="fe-auth-grid">
+            <div class="fe-card">
+                <div class="fe-auth-head">
+                    <h1 style="font-size:22px;font-weight:500;margin:0;">Connexion FoodExpress</h1>
+                    <div id="user-button"></div>
+                </div>
+                <p id="clerk-status" style="color:var(--text-secondary);font-size:14px;margin:0 0 16px;">Chargement de Clerk</p>
+                <div id="sign-in-box"></div>
+                <div id="account-panel" class="fe-session-box">
+                    <div class="fe-session-row">
+                        <span style="color:var(--text-muted);">Utilisateur</span>
+                        <span id="user-email" class="fe-mono" style="font-size:13px;"></span>
+                    </div>
+                    <div class="fe-session-row">
+                        <span style="color:var(--text-muted);">Role</span>
+                        <span id="user-role" class="fe-badge">CLIENT</span>
+                    </div>
+                    <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;">
+                        <button type="button" class="fe-btn fe-btn-primary" id="test-api-btn">Tester API protegee (/api/v1/restaurants)</button>
+                        <button type="button" class="fe-btn fe-btn-secondary" id="switch-account-btn">Se deconnecter / Formulaire Clerk</button>
+                    </div>
+                    <pre id="api-result" class="fe-api-pre"></pre>
+                </div>
             </div>
-            <p id="clerk-status" style="color:var(--text-secondary);font-size:14px;margin:0 0 16px;">Chargement de Clerk</p>
-            <div id="sign-in-box"></div>
-            <div id="account-panel" class="fe-session-box">
-                <div class="fe-session-row">
-                    <span style="color:var(--text-muted);">Utilisateur</span>
-                    <span id="user-email" class="fe-mono" style="font-size:13px;"></span>
+
+            <aside class="fe-card fe-qr-side" aria-label="QR Code mobile">
+                <span class="fe-badge" style="margin-bottom:10px;">Acces telephone</span>
+                <h2 style="font-size:18px;font-weight:500;margin:0 0 6px;">Scanner avec votre telephone</h2>
+                <p id="fe-login-qr-desc" style="color:var(--text-secondary);font-size:13px;line-height:1.5;margin:0;">
+                    Scannez ce QR code pour creer votre compte directement sur votre telephone ou consulter le site sur mobile.
+                </p>
+                <div class="fe-qr-frame">
+                    <div id="fe-login-qr-box"></div>
                 </div>
-                <div class="fe-session-row">
-                    <span style="color:var(--text-muted);">Role</span>
-                    <span id="user-role" class="fe-badge">CLIENT</span>
+                <div id="fe-login-qr-url" class="fe-mono" style="font-size:11px;color:var(--text-muted);word-break:break-all;margin-bottom:12px;"></div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <button type="button" id="fe-login-qr-toggle" class="fe-btn fe-btn-secondary" style="height:36px;font-size:12px;">Voir le site sur telephone</button>
                 </div>
-                <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;">
-                    <button type="button" class="fe-btn fe-btn-primary" id="test-api-btn">Tester API protegee (/api/v1/restaurants)</button>
-                    <button type="button" class="fe-btn fe-btn-secondary" id="switch-account-btn">Se deconnecter / Formulaire Clerk</button>
-                </div>
-                <pre id="api-result" class="fe-api-pre"></pre>
-            </div>
+            </aside>
         </div>
     </div>
+
+    <script>
+        (() => {
+            const qrBox = document.getElementById("fe-login-qr-box");
+            const qrUrlEl = document.getElementById("fe-login-qr-url");
+            const qrToggleBtn = document.getElementById("fe-login-qr-toggle");
+            const qrDesc = document.getElementById("fe-login-qr-desc");
+            if (!qrBox || !window.FE_RENDER_QR) return;
+
+            const params = new URLSearchParams(window.location.search);
+            const rawRedirect = params.get("redirect") || "";
+            let showSite = false;
+
+            const renderLoginQr = () => {
+                const base = window.FE_PUBLIC_BASE_URL || window.location.origin;
+                const signupUrl = base + "/foodexpress-core/login?mode=signup"
+                    + (rawRedirect ? "&redirect=" + encodeURIComponent(rawRedirect) : "");
+                const siteUrl = base + "/foodexpress-core/index";
+                const targetUrl = showSite ? siteUrl : signupUrl;
+                window.FE_RENDER_QR(qrBox, targetUrl, 196);
+                qrUrlEl.textContent = targetUrl;
+                qrToggleBtn.textContent = showSite ? "QR : Creer un compte" : "Voir le site sur telephone";
+                qrDesc.textContent = showSite
+                    ? "Scannez ce QR code pour naviguer sur FoodExpress depuis votre telephone."
+                    : "Scannez ce QR code pour creer votre compte directement sur votre telephone ou consulter le site sur mobile.";
+            };
+
+            qrToggleBtn.addEventListener("click", () => {
+                showSite = !showSite;
+                renderLoginQr();
+            });
+            renderLoginQr();
+        })();
+    </script>
 
     <c:if test="${not empty clerkPublishableKey and not empty clerkFrontendApiUrl}">
         <script defer crossorigin="anonymous" src="<c:out value='${clerkFrontendApiUrl}'/>/npm/@clerk/ui@1/dist/ui.browser.js"></script>

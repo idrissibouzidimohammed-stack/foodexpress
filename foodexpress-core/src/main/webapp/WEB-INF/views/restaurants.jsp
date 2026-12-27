@@ -320,17 +320,17 @@
 
             // --- Order + First-time QR Flow ---
             let clerkInstance = null;
-            let clerkReady = false;
             const ensureClerk = async () => {
-                if (clerkReady) return clerkInstance;
+                if (clerkInstance) return clerkInstance;
                 if (!window.Clerk) return null;
                 try {
-                    await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+                    if (!window.Clerk.loaded) {
+                        await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+                    }
                     clerkInstance = window.Clerk;
                 } catch (e) {
-                    clerkInstance = null;
+                    return null;
                 }
-                clerkReady = true;
                 return clerkInstance;
             };
 
@@ -365,6 +365,12 @@
                 currentRestoId = restoId;
                 const clerk = await ensureClerk();
                 if (!clerk || !clerk.user) {
+                    const isMobileViewport = window.innerWidth <= 820 || window.matchMedia('(pointer: coarse)').matches;
+                    const redirectPath = '/foodexpress-core/restaurants?order=' + encodeURIComponent(restoId);
+                    if (isMobileViewport) {
+                        window.location.href = '${pageContext.request.contextPath}/login?mode=signup&redirect=' + encodeURIComponent(redirectPath);
+                        return;
+                    }
                     showingSiteQr = false;
                     guestRestoName.textContent = restoName;
                     renderGuestQr(restoId);
