@@ -76,21 +76,17 @@ public class IdentityHeadersFilter implements GlobalFilter, Ordered {
 
 
         if (jwt != null) {
-
             String email = jwt.getClaimAsString("email");
-
+            if (email == null || email.isBlank()) {
+                email = jwt.getSubject();
+            }
             if (email != null) headers.set("X-User-Email", email);
 
-            Map<String, Object> access = jwt.getClaimAsMap("metadata");
-
-            if (access != null && access.get("role") instanceof String role) {
-
-                ROLES.stream().filter(role::equals).findFirst()
-
+            String role = extractRole(jwt);
+            if (role != null) {
+                ROLES.stream().filter(r -> r.equalsIgnoreCase(role)).findFirst()
                         .ifPresent(r -> headers.set("X-User-Role", r));
-
             }
-
         }
 
 
@@ -108,7 +104,20 @@ public class IdentityHeadersFilter implements GlobalFilter, Ordered {
         };
 
         return exchange.mutate().request(request).build();
+    }
 
+    private String extractRole(Jwt jwt) {
+        String directRole = jwt.getClaimAsString("role");
+        if (directRole != null && !directRole.isBlank()) {
+            return directRole;
+        }
+        for (String claimName : List.of("public_metadata", "metadata")) {
+            Map<String, Object> meta = jwt.getClaimAsMap(claimName);
+            if (meta != null && meta.get("role") instanceof String role && !role.isBlank()) {
+                return role;
+            }
+        }
+        return null;
     }
 
 

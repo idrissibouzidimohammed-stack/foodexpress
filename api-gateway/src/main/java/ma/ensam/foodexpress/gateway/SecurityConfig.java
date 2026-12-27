@@ -19,15 +19,13 @@ public class SecurityConfig {
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(ex -> ex
-                        .pathMatchers(org.springframework.http.HttpMethod.GET, "/core/api/v1/restaurants/**").permitAll()
-                        .pathMatchers("/core/api/**").authenticated()
-
-                        .pathMatchers(org.springframework.http.HttpMethod.GET, "/foodexpress-core/api/v1/restaurants/**").permitAll()
-
-                        .pathMatchers("/foodexpress-core/api/**").authenticated()
-
-                        .pathMatchers("/actuator/health", "/actuator/prometheus", "/core/**", "/foodexpress-core/index", "/foodexpress-core/login", "/foodexpress-core/restaurants/**", "/foodexpress-core/dashboard/**", "/foodexpress-core/tracking/**", "/foodexpress-core/export/**", "/ws/**", "/foodexpress-core/ws/**").permitAll()
-                        .pathMatchers("/api/v1/**").authenticated()
+                        .pathMatchers(org.springframework.http.HttpMethod.GET, "/core/api/v1/restaurants/**", "/foodexpress-core/api/v1/restaurants/**", "/api/v1/restaurants/**").permitAll()
+                        .pathMatchers("/core/api/**", "/foodexpress-core/api/**", "/api/v1/**").authenticated()
+                        .pathMatchers("/core/dashboard/**", "/core/export/**", "/foodexpress-core/dashboard/**", "/foodexpress-core/export/**").authenticated()
+                        .pathMatchers("/actuator/health", "/actuator/prometheus",
+                                "/core/index", "/core/login", "/core/restaurants/**", "/core/tracking/**",
+                                "/foodexpress-core/index", "/foodexpress-core/login", "/foodexpress-core/restaurants/**", "/foodexpress-core/tracking/**",
+                                "/ws/**", "/foodexpress-core/ws/**").permitAll()
                         .anyExchange().permitAll()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))

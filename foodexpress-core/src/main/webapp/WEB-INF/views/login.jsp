@@ -36,7 +36,9 @@
                     await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
                     if (clerk.user) {
                         statusEl.textContent = "Connect\u00e9 via Clerk.";
-                        clerk.mountUserButton(document.getElementById("user-button"));
+                        clerk.mountUserButton(document.getElementById("user-button"), {
+                            afterSignOutUrl: window.location.pathname
+                        });
                         document.getElementById("account-panel").style.display = "block";
                         document.getElementById("user-email").textContent = clerk.user.primaryEmailAddress?.emailAddress || clerk.user.id;
                         document.getElementById("user-role").textContent = clerk.user.publicMetadata?.role || "CLIENT";
@@ -57,7 +59,10 @@
                         });
                     } else {
                         statusEl.textContent = "Connecte-toi ou cr\u00e9e un compte FoodExpress avec Clerk :";
-                        clerk.mountSignIn(document.getElementById("sign-in-box"));
+                        clerk.mountSignIn(document.getElementById("sign-in-box"), {
+                            fallbackRedirectUrl: window.location.pathname,
+                            signUpFallbackRedirectUrl: window.location.pathname
+                        });
                     }
                 } catch (err) {
                     statusEl.textContent = "Erreur Clerk: " + err.message;
