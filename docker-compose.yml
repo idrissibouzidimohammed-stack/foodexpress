@@ -1,0 +1,305 @@
+# ==============================================================================
+# FoodExpress — Full Distributed Platform (D-10)
+# Usage: cp .env.example .env && docker compose up -d
+# Networks: frontend | backend | data
+# ==============================================================================
+
+services:
+  # ------------------------- DATA LAYER (network: data) -----------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: foodexpress-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongodb:
+    image: mongo:7
+    container_name: foodexpress-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_DB_NAME}
+    volumes:
+      - mongo_data:/data/db
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: foodexpress-redis
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks: [data, backend]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  artemis:
+    image: apache/activemq-artemis:2.37.0-alpine
+    container_name: foodexpress-artemis
+    environment:
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
+      EXTRA_ARGS: "--queues foodexpress.queue.reclamations,foodexpress.queue.dlq"
+    ports:
+      - "8161:8161"
+    volumes:
+      - artemis_data:/var/lib/artemis-instance
+    networks: [backend, data]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8161/console/ > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: foodexpress-mailhog
+    ports:
+      - "8025:8025"
+    networks: [backend]
+
+  # ----------------------- IDENTITY (Keycloak 24+) ----------------------------
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: foodexpress-keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${KEYCLOAK_DB_NAME}
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KEYCLOAK_GATEWAY_CLIENT_SECRET: ${KEYCLOAK_GATEWAY_CLIENT_SECRET}
+      KEYCLOAK_CORE_CLIENT_SECRET: ${KEYCLOAK_CORE_CLIENT_SECRET}
+      KEYCLOAK_SERVICE_CLIENT_SECRET: ${KEYCLOAK_SERVICE_CLIENT_SECRET}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD}
+    volumes:
+      - ./infra/keycloak/foodexpress-realm.json:/opt/keycloak/data/import/foodexpress-realm.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [frontend, backend, data]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && echo -e 'GET /realms/foodexpress HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '200' <&3"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+
+  # ------------------- SPRING CLOUD INFRASTRUCTURE ----------------------------
+  discovery-server:
+    build:
+      context: .
+      dockerfile: discovery-server/Dockerfile
+    container_name: foodexpress-discovery
+    ports:
+      - "8761:8761"
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8761/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  config-server:
+    build:
+      context: .
+      dockerfile: config-server/Dockerfile
+    container_name: foodexpress-config
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8888/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  # ------------------- SOAP PAYMENT SIMULATOR (RM-03) -------------------------
+  payment-provider-soap:
+    build:
+      context: .
+      dockerfile: payment-provider-soap/Dockerfile
+    container_name: foodexpress-soap-psp
+    ports:
+      - "8088:8088"
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- 'http://127.0.0.1:8088/ws/payment?wsdl' > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  # ------------------- JAKARTA EE 10 CORE (WildFly 31+) -----------------------
+  foodexpress-core:
+    build:
+      context: .
+      dockerfile: foodexpress-core/Dockerfile
+    container_name: foodexpress-core
+    environment:
+      UPLOAD_DIR: ${UPLOAD_DIR}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CORE_DB_NAME: ${CORE_DB_NAME}
+    volumes:
+      - uploads_data:/var/foodexpress/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      artemis:
+        condition: service_healthy
+    networks: [backend, data]
+
+  # ------------------- SPRING BOOT MICROSERVICES ------------------------------
+  courier-service:
+    build:
+      context: .
+      dockerfile: courier-service/Dockerfile
+    container_name: foodexpress-courier
+    env_file: [.env]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      artemis:
+        condition: service_healthy
+    networks: [backend, data]
+
+  support-service:
+    build:
+      context: .
+      dockerfile: support-service/Dockerfile
+    container_name: foodexpress-support
+    env_file: [.env]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      artemis:
+        condition: service_healthy
+    networks: [backend, data]
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: payment-service/Dockerfile
+    container_name: foodexpress-payment
+    env_file: [.env]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      payment-provider-soap:
+        condition: service_healthy
+    networks: [backend, data]
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    container_name: foodexpress-notification
+    env_file: [.env]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      artemis:
+        condition: service_healthy
+    networks: [backend, data]
+
+  # ----------------------- API GATEWAY & HTTPS ENTRYPOINT ---------------------
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: foodexpress-gateway
+    env_file: [.env]
+    ports:
+      - "8080:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks: [frontend, backend]
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: foodexpress-nginx
+    ports:
+      - "80:80"
+      - "8443:443"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/generate-certs.sh:/generate-certs.sh:ro
+      - certs_data:/etc/nginx/certs
+    entrypoint: ["/bin/sh", "-c", "apk add --no-cache openssl >/dev/null && sh /generate-certs.sh"]
+    depends_on:
+      - api-gateway
+      - keycloak
+    networks: [frontend]
+
+  # ----------------------- OBSERVABILITY (D-12, D-13) -------------------------
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: foodexpress-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks: [backend]
+
+  grafana:
+    image: grafana/grafana:11.2.2
+    container_name: foodexpress-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    networks: [frontend, backend]
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+  data:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  mongo_data:
+  redis_data:
+  artemis_data:
+  grafana_data:
+  uploads_data:
+  certs_data:

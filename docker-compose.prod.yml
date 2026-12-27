@@ -1,0 +1,39 @@
+# ==============================================================================
+# FoodExpress — Production Compose using pre-built GHCR images (D-08)
+# No local build required. Usage: docker compose -f docker-compose.prod.yml up -d
+# ==============================================================================
+
+services:
+  discovery-server:
+    image: ${GHCR_REGISTRY}/discovery-server:${IMAGE_TAG}
+    restart: unless-stopped
+  config-server:
+    image: ${GHCR_REGISTRY}/config-server:${IMAGE_TAG}
+    restart: unless-stopped
+  payment-provider-soap:
+    image: ${GHCR_REGISTRY}/payment-provider-soap:${IMAGE_TAG}
+    restart: unless-stopped
+  foodexpress-core:
+    image: ${GHCR_REGISTRY}/foodexpress-core:${IMAGE_TAG}
+    env_file: [.env]
+    restart: unless-stopped
+  courier-service:
+    image: ${GHCR_REGISTRY}/courier-service:${IMAGE_TAG}
+    env_file: [.env]
+    restart: unless-stopped
+  support-service:
+    image: ${GHCR_REGISTRY}/support-service:${IMAGE_TAG}
+    env_file: [.env]
+    restart: unless-stopped
+  payment-service:
+    image: ${GHCR_REGISTRY}/payment-service:${IMAGE_TAG}
+    env_file: [.env]
+    restart: unless-stopped
+  notification-service:
+    image: ${GHCR_REGISTRY}/notification-service:${IMAGE_TAG}
+    env_file: [.env]
+    restart: unless-stopped
+  api-gateway:
+    image: ${GHCR_REGISTRY}/api-gateway:${IMAGE_TAG}
+    env_file: [.env]
+    restart: unless-stopped
