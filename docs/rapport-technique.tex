@@ -210,14 +210,14 @@ Le mod\`ele JPA compte \textbf{20 entit\'es} avec relations \texttt{1-1}, \textt
     cls/.style={rectangle, draw=feInk, fill=fePaper, minimum width=3.1cm, font=\scriptsize, align=left},
     ->, >=Stealth
 ]
-    \node[cls] (art) {\textbf{Article} \textit{(abstract)}\\ \hline + id : Long\\ + version : Long\\ + name : String\\ + price : BigDecimal};
-    \node[cls, below left=0.8cm and 0.6cm of art] (plat) {\textbf{Plat}\\ \hline + dailySpecial : boolean\\ + remainingStock : Integer};
-    \node[cls, below=0.8cm of art] (menu) {\textbf{Menu}\\ \hline + bundleDiscount : BigDecimal};
-    \node[cls, below right=0.8cm and 0.6cm of art] (bois) {\textbf{Boisson}\\ \hline + volumeMl : int\\ + cold : boolean};
+    \node[cls] (art) {\textbf{Article} \textit{(abstract)}\\[3pt] + id : Long\\ + version : Long\\ + name : String\\ + price : BigDecimal};
+    \node[cls, below left=0.8cm and 0.6cm of art] (plat) {\textbf{Plat}\\[3pt] + dailySpecial : boolean\\ + remainingStock : Integer};
+    \node[cls, below=0.8cm of art] (menu) {\textbf{Menu}\\[3pt] + bundleDiscount : BigDecimal};
+    \node[cls, below right=0.8cm and 0.6cm of art] (bois) {\textbf{Boisson}\\[3pt] + volumeMl : int\\ + cold : boolean};
 
-    \node[cls, right=1.8cm of art] (resto) {\textbf{Restaurant}\\ \hline + id : Long\\ + version : Long\\ + name : String\\ + plan : RestaurantPlan\\ + address : Address};
-    \node[cls, below=1.2cm of resto] (ord) {\textbf{Order}\\ \hline + id : Long\\ + status : OrderStatus\\ + totalAmount : BigDecimal\\ + paymentExpiresAt : Instant};
-    \node[cls, right=1.6cm of ord] (audit) {\textbf{AuditLog} \textit{(append-only)}\\ \hline + actorEmail : String\\ + action : String\\ + entityName : String\\ + ipAddress : String};
+    \node[cls, right=1.8cm of art] (resto) {\textbf{Restaurant}\\[3pt] + id : Long\\ + version : Long\\ + name : String\\ + plan : RestaurantPlan\\ + address : Address};
+    \node[cls, below=1.2cm of resto] (ord) {\textbf{Order}\\[3pt] + id : Long\\ + status : OrderStatus\\ + totalAmount : BigDecimal\\ + paymentExpiresAt : Instant};
+    \node[cls, right=1.6cm of ord] (audit) {\textbf{AuditLog} \textit{(append-only)}\\[3pt] + actorEmail : String\\ + action : String\\ + entityName : String\\ + ipAddress : String};
 
     \draw[-{Triangle[open]}] (plat.north) -- (art.south west);
     \draw[-{Triangle[open]}] (menu.north) -- (art.south);
@@ -372,14 +372,14 @@ RM-08 & \texttt{AuditLog} en insertion seule (\texttt{@PreUpdate}/\texttt{@PreRe
     \item \textbf{Authentification \& JWT (S-01 \`a S-05)} : validation des jetons Clerk (signature RS256, expiration, \texttt{issuer-uri}) sur \texttt{api-gateway} et les microservices OAuth2 Resource Server ; propagation vers WildFly via \texttt{IdentityHeadersFilter} et \texttt{RoleEnforcementFilter}.
     \item \textbf{Autorisation \& Filtrage (S-06 \`a S-08)} : RBAC serveur (\texttt{@RolesAllowed}), v\'erification de propri\'et\'e restaurant/client (HTTP 403 journalis\'e), filtrage des champs sensibles pour \texttt{COMPTABLE}.
     \item \textbf{Protection Web (S-09 \`a S-15)} : jeton CSRF (\texttt{CsrfFilter}), \'echappement XSS (\texttt{<c:out>}), requ\^etes JPQL param\'etr\'ees, en-t\^etes CSP / HSTS / \texttt{X-Frame-Options: DENY} (\texttt{SecurityHeadersFilter}), TLS Nginx, rate limiting Redis \texttt{100 req/min} (\texttt{application.yml}), upload s\'ecuris\'e hors webroot (\texttt{FileUploadServlet}).
-    \item \textbf{Secrets & Audit (S-16 \`a S-18)} : fichier \texttt{.env} ignor\'e par Git (\texttt{.env.example} fourni), audit immuable RM-08, scan de d\'ependances OWASP/Trivy en CI.
+    \item \textbf{Secrets \& Audit (S-16 \`a S-18)} : fichier \texttt{.env} ignor\'e par Git (\texttt{.env.example} fourni), audit immuable RM-08, scan de d\'ependances OWASP/Trivy en CI.
 \end{itemize}
 
 \section{Cha\^ine DevOps et Observabilit\'e (D-01 \`a D-14)}
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Git & GitHub (D-01 \`a D-06)} : branches \texttt{main}, \texttt{develop}, \texttt{feature/*}, \texttt{fix/*}, commits conventionnels, Pull Requests avec relecture et CI verte, tag final \texttt{v1.0.0}.
+    \item \textbf{Git \& GitHub (D-01 \`a D-06)} : branches \texttt{main}, \texttt{develop}, \texttt{feature/*}, \texttt{fix/*}, commits conventionnels, Pull Requests avec relecture et CI verte, tag final \texttt{v1.0.0}.
     \item \textbf{CI/CD GitHub Actions (D-07, D-08)} : \texttt{.github/workflows/ci.yml} (compilation Maven, tests JUnit/Testcontainers, couverture JaCoCo $\ge 60\,\%$, SonarCloud, OWASP/Trivy) et \texttt{release.yml} (publication GHCR sur tag \texttt{v*} + \texttt{docker-compose.prod.yml}).
-    \item \textbf{Conteneurisation & Donn\'ees (D-09 \`a D-11)} : Dockerfiles multi-stage non-root, \texttt{docker-compose.yml} avec healthchecks, 3 r\'eseaux isol\'es et jeu de d\'emonstration charg\'e au d\'emarrage (30 restaurants, 400 plats, 40 livreurs, 300 clients).
+    \item \textbf{Conteneurisation \& Donn\'ees (D-09 \`a D-11)} : Dockerfiles multi-stage non-root, \texttt{docker-compose.yml} avec healthchecks, 3 r\'eseaux isol\'es et jeu de d\'emonstration charg\'e au d\'emarrage (30 restaurants, 400 plats, 40 livreurs, 300 clients).
     \item \textbf{Observabilit\'e (D-12 \`a D-14)} : endpoints \texttt{/actuator/health}, scraping \textbf{Prometheus}, tableaux de bord \textbf{Grafana}, logs JSON structur\'es avec identifiant de corr\'elation \texttt{corrId} propag\'e depuis l'API Gateway.
 \end{itemize}
 
