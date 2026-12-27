@@ -1,0 +1,36 @@
+/* Isolated FoodExpress Scroll Motion (removable in one step) */
+.fe-scroll-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--accent, #c2410c);
+    transform-origin: left center;
+    transform: scaleX(0);
+    z-index: 60;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.fe-reveal {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+                transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+}
+
+.fe-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fe-scroll-bar { display: none; }
+    .fe-reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
