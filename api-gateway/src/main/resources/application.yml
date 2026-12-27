@@ -48,6 +48,12 @@ spring:
             - Path=/ws/**,/foodexpress-core/ws/**
           filters:
             - RewritePath=/(?:foodexpress-core/)?ws(?<segment>/?.*), /foodexpress-core/ws$\{segment}
+        - id: root-redirect
+          uri: no://op
+          predicates:
+            - Path=/
+          filters:
+            - RedirectTo=302, /foodexpress-core/index
         - id: core-mvc-direct
           uri: http://foodexpress-core:8080
           predicates:
