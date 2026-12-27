@@ -1,0 +1,11 @@
+.git
+.env
+target
+**/target
+uploads
+data
+logs
+docs
+infra
+*.md
+.github
