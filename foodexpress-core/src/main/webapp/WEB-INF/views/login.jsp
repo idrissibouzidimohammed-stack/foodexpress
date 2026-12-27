@@ -57,8 +57,9 @@
                     <span style="color:var(--text-muted);">Role</span>
                     <span id="user-role" class="fe-badge">CLIENT</span>
                 </div>
-                <div style="margin-top:16px;">
+                <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;">
                     <button type="button" class="fe-btn fe-btn-primary" id="test-api-btn">Tester API protegee (/api/v1/restaurants)</button>
+                    <button type="button" class="fe-btn fe-btn-secondary" id="switch-account-btn">Se deconnecter / Formulaire Clerk</button>
                 </div>
                 <pre id="api-result" class="fe-api-pre"></pre>
             </div>
@@ -107,6 +108,16 @@
                             } catch (e) {
                                 out.textContent = "Erreur: " + e.message;
                             }
+                        });
+                        document.getElementById("switch-account-btn").addEventListener("click", async () => {
+                            await clerk.signOut();
+                            document.getElementById("account-panel").style.display = "none";
+                            document.getElementById("user-button").innerHTML = "";
+                            statusEl.textContent = "Connectez-vous ou creez un compte FoodExpress :";
+                            clerk.mountSignIn(document.getElementById("sign-in-box"), {
+                                fallbackRedirectUrl: window.location.pathname,
+                                signUpFallbackRedirectUrl: window.location.pathname
+                            });
                         });
                     } else {
                         statusEl.textContent = "Connectez-vous ou creez un compte FoodExpress :";
