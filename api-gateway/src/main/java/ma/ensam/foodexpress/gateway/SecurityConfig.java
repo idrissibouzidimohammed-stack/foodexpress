@@ -19,6 +19,11 @@ public class SecurityConfig {
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(ex -> ex
+
+                        .pathMatchers(org.springframework.http.HttpMethod.GET, "/foodexpress-core/api/v1/restaurants/**").permitAll()
+
+                        .pathMatchers("/foodexpress-core/api/**").authenticated()
+
                         .pathMatchers("/actuator/health", "/actuator/prometheus", "/core/**", "/foodexpress-core/index", "/foodexpress-core/restaurants/**", "/foodexpress-core/dashboard/**", "/foodexpress-core/tracking/**", "/foodexpress-core/export/**", "/ws/**", "/foodexpress-core/ws/**").permitAll()
                         .pathMatchers("/api/v1/**").authenticated()
                         .anyExchange().permitAll()
