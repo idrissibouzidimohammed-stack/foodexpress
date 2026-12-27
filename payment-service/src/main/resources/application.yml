@@ -1,0 +1,44 @@
+server:
+  port: 8084
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:postgres}:5432/${PAYMENT_DB_NAME:payment_db}
+    username: ${POSTGRES_USER:foodexpress}
+    password: ${POSTGRES_PASSWORD:change_me}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/foodexpress}
+payment:
+  soap:
+    url: ${PAYMENT_SOAP_URL:http://payment-provider-soap:8088/ws/payment}
+resilience4j:
+  circuitbreaker:
+    instances:
+      soapPayment:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 15s
+  retry:
+    instances:
+      soapPayment:
+        maxAttempts: 2
+        waitDuration: 500ms
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://discovery-server:8761/eureka}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
