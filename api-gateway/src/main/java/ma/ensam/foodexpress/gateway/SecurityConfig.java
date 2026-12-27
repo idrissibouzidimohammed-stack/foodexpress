@@ -21,10 +21,10 @@ public class SecurityConfig {
                 .authorizeExchange(ex -> ex
                         .pathMatchers(org.springframework.http.HttpMethod.GET, "/core/api/v1/restaurants/**", "/foodexpress-core/api/v1/restaurants/**", "/api/v1/restaurants/**").permitAll()
                         .pathMatchers("/core/api/**", "/foodexpress-core/api/**", "/api/v1/**").authenticated()
-                        .pathMatchers("/core/dashboard/**", "/core/export/**", "/foodexpress-core/dashboard/**", "/foodexpress-core/export/**").authenticated()
+                        .pathMatchers("/core/export/**", "/foodexpress-core/export/**").authenticated()
                         .pathMatchers("/actuator/health", "/actuator/prometheus",
-                                "/core/index", "/core/login", "/core/restaurants/**", "/core/tracking/**",
-                                "/foodexpress-core/index", "/foodexpress-core/login", "/foodexpress-core/restaurants/**", "/foodexpress-core/tracking/**",
+                                "/core/index", "/core/login", "/core/restaurants/**", "/core/tracking/**", "/core/dashboard/**",
+                                "/foodexpress-core/index", "/foodexpress-core/login", "/foodexpress-core/restaurants/**", "/foodexpress-core/tracking/**", "/foodexpress-core/dashboard/**",
                                 "/ws/**", "/foodexpress-core/ws/**").permitAll()
                         .anyExchange().permitAll()
                 )

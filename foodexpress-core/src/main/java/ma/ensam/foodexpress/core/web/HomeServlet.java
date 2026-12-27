@@ -41,7 +41,8 @@ public class HomeServlet extends HttpServlet {
                 req.getRequestDispatcher("/WEB-INF/views/restaurants.jsp").forward(req, resp);
             }
             case "/dashboard" -> {
-                req.setAttribute("kpis", dashboardService.computeKpis());
+                req.setAttribute("clerkPublishableKey", System.getenv().getOrDefault("CLERK_PUBLISHABLE_KEY", ""));
+                req.setAttribute("clerkFrontendApiUrl", System.getenv().getOrDefault("CLERK_FRONTEND_API_URL", ""));
                 req.getRequestDispatcher("/WEB-INF/views/dashboard.jsp").forward(req, resp);
             }
             case "/tracking" -> req.getRequestDispatcher("/WEB-INF/views/tracking.jsp").forward(req, resp);
