@@ -6,4 +6,3 @@ CREATE DATABASE core_db;
 CREATE DATABASE courier_db;
 CREATE DATABASE support_db;
 CREATE DATABASE payment_db;
-CREATE DATABASE keycloak_db;

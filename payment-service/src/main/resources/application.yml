@@ -4,9 +4,13 @@ spring:
   application:
     name: payment-service
   datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST:postgres}:5432/${PAYMENT_DB_NAME:payment_db}
+    url: jdbc:postgresql://${POSTGRES_HOST:postgres}:5432/${PAYMENT_DB_NAME:payment_db}${POSTGRES_JDBC_PARAMS:}
     username: ${POSTGRES_USER:foodexpress}
     password: ${POSTGRES_PASSWORD:change_me}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+      idle-timeout: 120000
   jpa:
     hibernate:
       ddl-auto: update
@@ -14,7 +18,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/foodexpress}
+          issuer-uri: ${CLERK_ISSUER_URL:https://mature-ibex-6355.clerk.accounts.dev}
+          jwk-set-uri: ${CLERK_JWKS_URL:https://mature-ibex-6355.clerk.accounts.dev/.well-known/jwks.json}
 payment:
   soap:
     url: ${PAYMENT_SOAP_URL:http://payment-provider-soap:8088/ws/payment}
