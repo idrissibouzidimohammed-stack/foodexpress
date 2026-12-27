@@ -135,6 +135,9 @@ services:
       CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY}
       CLERK_FRONTEND_API_URL: ${CLERK_FRONTEND_API_URL}
       CLERK_ISSUER_URL: ${CLERK_ISSUER_URL}
+      ARTEMIS_HOST: artemis
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
     volumes:
       - uploads_data:/var/foodexpress/uploads
     depends_on:

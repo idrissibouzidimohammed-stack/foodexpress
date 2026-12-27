@@ -20,10 +20,10 @@ spring:
       default-filters:
         - name: RequestRateLimiter
           args:
-            # S-14: 100 requests per minute per user (~1.67/s replenish, burst 100)
-            redis-rate-limiter.replenishRate: 2
-            redis-rate-limiter.burstCapacity: 100
-            redis-rate-limiter.requestedTokens: 1
+            # S-14: 100 requests per minute per user (100 tokens/s, 60 tokens/req -> 100 req/min)
+            redis-rate-limiter.replenishRate: 100
+            redis-rate-limiter.burstCapacity: 6000
+            redis-rate-limiter.requestedTokens: 60
             key-resolver: "#{@userKeyResolver}"
       routes:
         - id: courier-service

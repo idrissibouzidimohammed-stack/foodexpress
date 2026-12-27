@@ -43,6 +43,9 @@ public class OrderServiceBean {
     @Inject
     private EventPublisherBean eventPublisher;
 
+    @Inject
+    private WaitlistServiceBean waitlistService;
+
     @Audited(action = "CREATE_ORDER", entity = "Order")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public OrderSummaryDto placeOrder(CreateOrderRequestDto req, String clientEmail, String actorRole) {
@@ -137,10 +140,7 @@ public class OrderServiceBean {
             PreparationSlot slot = em.find(PreparationSlot.class, req.slotId());
             if (slot != null) {
                 if (!slot.hasCapacity()) {
-                    SlotWaitlistEntry entry = new SlotWaitlistEntry();
-                    entry.setSlot(slot);
-                    entry.setClientEmail(clientEmail);
-                    em.persist(entry);
+                    waitlistService.addToWaitlist(slot.getId(), clientEmail);
                     throw new IllegalStateException("F-09: Creneau complet. Vous avez ete ajoute a la liste d'attente.");
                 }
                 slot.setReservedCount(slot.getReservedCount() + 1);
