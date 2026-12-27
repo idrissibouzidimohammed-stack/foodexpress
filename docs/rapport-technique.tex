@@ -17,6 +17,7 @@
 \usepackage{listings}
 \usepackage{tikz}
 \usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+\graphicspath{{docs/screenshots/}{screenshots/}}
 \usepackage[colorlinks=true, linkcolor=feTerracotta, urlcolor=feInk, citecolor=feTerracotta]{hyperref}
 
 \definecolor{feTerracotta}{HTML}{C2410C}
@@ -409,5 +410,80 @@ Ce projet a \'et\'e r\'ealis\'e int\'egralement en mon\^ome (au-del\`a du p\'eri
     \item \textbf{Microservices \& Int\'egration} : d\'eveloppement des 4 microservices Spring Boot (\texttt{courier}, \texttt{support}, \texttt{payment}, \texttt{notification}), client SOAP Resilience4j (RM-03) et bus JMS Artemis.
     \item \textbf{S\'ecurit\'e, Cloud \& DevOps} : int\'egration Clerk OIDC/JWT, bases isol\'ees Neon Postgres, audit immuable RM-08, durcissement HTTP/CSP/CSRF, Docker Compose multi-r\'eseaux, CI/CD GitHub Actions et observabilit\'e Prometheus/Grafana.
 \end{itemize}
+
+% ==============================================================================
+% CHAPITRE 7 : DEMONSTRATION VISUELLE ET EXTRAITS CLES
+% ==============================================================================
+\chapter{D\'emonstration visuelle et extraits cl\'es}
+
+\section{Captures d'\'ecran de la plateforme en fonctionnement}
+Les figures suivantes illustrent les \'ecrans principaux de FoodExpress d\'eploy\'es via Docker Compose et connect\'es \`a Neon Postgres et Clerk.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{01-accueil.png}
+    \caption{Page d'accueil FoodExpress : synth\`ese des indicateurs cl\'es, zones de livraison et aper\c{c}u de course en cours.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{02-restaurants.png}
+    \caption{Catalogue des restaurants (F-05) : filtrage multicrit\`ere, visuels culinaires et bouton \textbf{Commander} avec parcours premier passage.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{03-login-qr.png}
+    \caption{Authentification Clerk OIDC/JWT (S-01) accompagn\'ee du QR code d'acc\`es et d'inscription directe sur t\'el\'ephone.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{04-tracking.png}
+    \caption{Suivi en direct par WebSocket (F-28, F-29) : progression de la commande et chat client-livreur.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{05-dashboard.png}
+    \caption{Protection RBAC du tableau de bord administrateur (S-06) : blocage c\^ot\'e serveur tant qu'aucun jeton \texttt{ADMIN} Clerk n'est pr\'esent\'e.}
+\end{figure}
+
+\section{Supervision et outils DevOps}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{06-grafana.png}
+    \caption{Interface de supervision Grafana (D-13) coupl\'ee \`a Prometheus pour le suivi des microservices.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{07-mailhog.png}
+    \caption{Serveur SMTP de test MailHog (F-26) capturant les notifications email \'emises par \texttt{notification-service}.}
+\end{figure}
+
+\section{Extraits de code repr\'esentatifs (RM-01, RM-02, RM-08)}
+
+\begin{lstlisting}[language=Java, caption={Extrait RM-01 : planification EJB de l'expiration \`a 15 minutes.}]
+@Schedule(minute = "*/1", hour = "*", persistent = false)
+public void expireUnpaidOrders() {
+    List<Order> expired = em.createNamedQuery("Order.findExpiredUnpaid", Order.class)
+            .setParameter("cutoff", Instant.now())
+            .getResultList();
+    for (Order o : expired) {
+        o.setStatus(OrderStatus.CANCELLED);
+        waitlistService.offerNextInQueue(o.getSlot().getId());
+    }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[language=Java, caption={Extrait RM-08 : journal d'audit immuable en insertion seule.}]
+@PreUpdate
+@PreRemove
+protected void preventMutation() {
+    throw new UnsupportedOperationException("AuditLog est strictement immuable (RM-08).");
+}
+\end{lstlisting}
 
 \end{document}

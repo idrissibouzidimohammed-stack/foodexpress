@@ -108,7 +108,7 @@
     </div>
 
     <script>
-        (() => {
+        window.addEventListener("DOMContentLoaded", () => {
             const qrBox = document.getElementById("fe-login-qr-box");
             const qrUrlEl = document.getElementById("fe-login-qr-url");
             const qrToggleBtn = document.getElementById("fe-login-qr-toggle");
@@ -138,7 +138,7 @@
                 renderLoginQr();
             });
             renderLoginQr();
-        })();
+        });
     </script>
 
     <c:if test="${not empty clerkPublishableKey and not empty clerkFrontendApiUrl}">
