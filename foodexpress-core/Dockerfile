@@ -2,7 +2,7 @@
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 COPY . .
-RUN mvn -pl foodexpress-core -am -DskipTests clean package && \
+RUN --mount=type=cache,target=/root/.m2 mvn -pl foodexpress-core -am -DskipTests clean package && \
     mvn -q org.apache.maven.plugins:maven-dependency-plugin:3.7.1:copy -Dartifact=org.postgresql:postgresql:42.7.4 -DoutputDirectory=/workspace -Dmdep.stripVersion=true
 
 FROM quay.io/wildfly/wildfly:35.0.1.Final-jdk21
