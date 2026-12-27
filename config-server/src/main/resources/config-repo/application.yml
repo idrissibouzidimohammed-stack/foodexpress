@@ -1,0 +1,19 @@
+# Shared centralized defaults served by Spring Cloud Config Server (Section 7)
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://discovery-server:8761/eureka}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+logging:
+  pattern:
+    console: '{"ts":"%d{ISO8601}","level":"%p","service":"${spring.application.name}","corrId":"%X{correlationId}","msg":"%m"}%n'

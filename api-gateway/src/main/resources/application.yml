@@ -1,0 +1,82 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/foodexpress}
+  cloud:
+    gateway:
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            # S-14: 100 requests per minute per user (~1.67/s replenish, burst 100)
+            redis-rate-limiter.replenishRate: 2
+            redis-rate-limiter.burstCapacity: 100
+            redis-rate-limiter.requestedTokens: 1
+            key-resolver: "#{@userKeyResolver}"
+      routes:
+        - id: courier-service
+          uri: lb://COURIER-SERVICE
+          predicates:
+            - Path=/api/v1/couriers/**,/api/v1/deliveries/**
+        - id: support-service
+          uri: lb://SUPPORT-SERVICE
+          predicates:
+            - Path=/api/v1/claims/**
+        - id: payment-service
+          uri: lb://PAYMENT-SERVICE
+          predicates:
+            - Path=/api/v1/payments/**
+        - id: notification-service
+          uri: lb://NOTIFICATION-SERVICE
+          predicates:
+            - Path=/api/v1/notifications/**
+        - id: core-ws
+          uri: ws://foodexpress-core:8080
+          predicates:
+            - Path=/ws/**,/foodexpress-core/ws/**
+          filters:
+            - RewritePath=/(?:foodexpress-core/)?ws(?<segment>/?.*), /foodexpress-core/ws$\{segment}
+        - id: core-mvc-direct
+          uri: http://foodexpress-core:8080
+          predicates:
+            - Path=/foodexpress-core/**
+        - id: core-mvc-alias
+          uri: http://foodexpress-core:8080
+          predicates:
+            - Path=/core/**
+          filters:
+            - RewritePath=/core(?<segment>/?.*), /foodexpress-core$\{segment}
+        - id: core-api
+          uri: http://foodexpress-core:8080
+          predicates:
+            - Path=/api/v1/**
+          filters:
+            - PrefixPath=/foodexpress-core
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://discovery-server:8761/eureka}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+logging:
+  pattern:
+    console: '{"ts":"%d{ISO8601}","level":"%p","service":"api-gateway","corrId":"%X{correlationId}","msg":"%m"}%n'
