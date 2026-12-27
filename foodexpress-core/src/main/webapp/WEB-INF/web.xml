@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+    <display-name>FoodExpress Core</display-name>
+
+    <session-config>
+        <session-timeout>30</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+            <secure>true</secure>
+            
+        </cookie-config>
+    </session-config>
+
+    <welcome-file-list>
+        <welcome-file>index</welcome-file>
+    </welcome-file-list>
+
+    <!-- Jakarta Security roles (Section 4, S-02) -->
+    <security-role><role-name>ADMIN</role-name></security-role>
+    <security-role><role-name>RESTAURATEUR</role-name></security-role>
+    <security-role><role-name>LIVREUR</role-name></security-role>
+    <security-role><role-name>DISPATCHER</role-name></security-role>
+    <security-role><role-name>SUPPORT</role-name></security-role>
+    <security-role><role-name>COMPTABLE</role-name></security-role>
+    <security-role><role-name>CLIENT</role-name></security-role>
+    <security-role><role-name>SERVICE_INTERNAL</role-name></security-role>
+
+    <!-- Upload limit (F-04, S-15: 10 MB max) -->
+    <context-param>
+        <param-name>foodexpress.upload.maxBytes</param-name>
+        <param-value>10485760</param-value>
+    </context-param>
+</web-app>

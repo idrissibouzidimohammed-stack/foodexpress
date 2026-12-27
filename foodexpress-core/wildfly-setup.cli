@@ -1,0 +1,15 @@
+# WildFly 31+ setup script for FoodExpress Core (Datasource + Artemis JMS destinations)
+# Run during image build or entrypoint with jboss-cli.sh when PostgreSQL JDBC driver module is installed.
+embed-server --server-config=standalone-full.xml --std-out=echo
+
+# PostgreSQL 16 JDBC driver & JTA datasource (FoodExpressDS)
+module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=javax.api,jakarta.transaction.api
+/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql,driver-xa-datasource-class-name=org.postgresql.xa.PGXADataSource)
+/subsystem=datasources/data-source=FoodExpressDS:add(jndi-name=java:jboss/datasources/FoodExpressDS,driver-name=postgresql,connection-url="jdbc:postgresql://postgres:5432/${env.CORE_DB_NAME:core_db}",user-name="${env.POSTGRES_USER:foodexpress}",password="${env.POSTGRES_PASSWORD:change_me}",validate-on-match=true,background-validation=false,valid-connection-checker-class-name=org.jboss.jca.adapters.jdbc.extensions.postgres.PostgreSQLValidConnectionChecker,exception-sorter-class-name=org.jboss.jca.adapters.jdbc.extensions.postgres.PostgreSQLExceptionSorter)
+
+# JMS Topic & Queues matching MessagingConstants
+/subsystem=messaging-activemq/server=default/jms-queue=reclamationsQueue:add(entries=["java:/jms/queue/reclamations"])
+/subsystem=messaging-activemq/server=default/jms-queue=dlqQueue:add(entries=["java:/jms/queue/dlq"])
+/subsystem=messaging-activemq/server=default/jms-topic=evenementsTopic:add(entries=["java:/jms/topic/evenements"])
+
+stop-embedded-server
