@@ -83,7 +83,7 @@ public class DataSeederStartup {
         };
         for (String[] ru : roleUsers) {
             UserAccount u = new UserAccount();
-            u.setKeycloakSubject("seed-" + ru[2].toLowerCase());
+            u.setClerkUserId("seed-" + ru[2].toLowerCase());
             u.setEmail(ru[0]);
             u.setFullName(ru[1]);
             u.setRole(ru[2]);
@@ -98,7 +98,7 @@ public class DataSeederStartup {
         // 300 clients (D-11)
         for (int i = 1; i <= 299; i++) {
             UserAccount c = new UserAccount();
-            c.setKeycloakSubject("seed-client-" + i);
+            c.setClerkUserId("seed-client-" + i);
             c.setEmail("client" + i + "@foodexpress.local");
             c.setFullName("Client Demo " + i);
             c.setRole(Roles.CLIENT);

@@ -32,6 +32,7 @@
         <a href="${pageContext.request.contextPath}/dashboard"><fmt:message key="nav.dashboard"/></a>
     </div>
     <div>
+        <a href="${pageContext.request.contextPath}/login">Connexion (Clerk)</a>
         <a href="?lang=fr">FR</a>
         <a href="?lang=en">EN</a>
     </div>
