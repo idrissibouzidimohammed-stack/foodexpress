@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://schemas.xmlsoap.org/wsdl/"
+             xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+             xmlns:tns="http://payment.foodexpress.ensam.ma/"
+             xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+             targetNamespace="http://payment.foodexpress.ensam.ma/"
+             name="PaymentProviderService">
+    <types>
+        <xsd:schema targetNamespace="http://payment.foodexpress.ensam.ma/">
+            <xsd:complexType name="AuthorizationRequest">
+                <xsd:sequence>
+                    <xsd:element name="orderId" type="xsd:long" minOccurs="0"/>
+                    <xsd:element name="cardToken" type="xsd:string" minOccurs="0"/>
+                    <xsd:element name="cardLast4" type="xsd:string" minOccurs="0"/>
+                    <xsd:element name="amount" type="xsd:decimal" minOccurs="0"/>
+                    <xsd:element name="currency" type="xsd:string" minOccurs="0"/>
+                    <xsd:element name="idempotencyKey" type="xsd:string" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+            <xsd:complexType name="AuthorizationResponse">
+                <xsd:sequence>
+                    <xsd:element name="approved" type="xsd:boolean"/>
+                    <xsd:element name="providerReference" type="xsd:string" minOccurs="0"/>
+                    <xsd:element name="statusCode" type="xsd:string" minOccurs="0"/>
+                    <xsd:element name="message" type="xsd:string" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+            <xsd:element name="authorizePayment" type="tns:authorizePayment"/>
+            <xsd:complexType name="authorizePayment">
+                <xsd:sequence>
+                    <xsd:element name="request" type="tns:AuthorizationRequest" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+            <xsd:element name="authorizePaymentResponse" type="tns:authorizePaymentResponse"/>
+            <xsd:complexType name="authorizePaymentResponse">
+                <xsd:sequence>
+                    <xsd:element name="authorizationResponse" type="tns:AuthorizationResponse" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+            <xsd:element name="refundPayment" type="tns:refundPayment"/>
+            <xsd:complexType name="refundPayment">
+                <xsd:sequence>
+                    <xsd:element name="providerReference" type="xsd:string" minOccurs="0"/>
+                    <xsd:element name="amount" type="xsd:decimal" minOccurs="0"/>
+                    <xsd:element name="reason" type="xsd:string" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+            <xsd:element name="refundPaymentResponse" type="tns:refundPaymentResponse"/>
+            <xsd:complexType name="refundPaymentResponse">
+                <xsd:sequence>
+                    <xsd:element name="refundResponse" type="tns:AuthorizationResponse" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+            <xsd:element name="ping" type="tns:ping"/>
+            <xsd:complexType name="ping"/>
+            <xsd:element name="pingResponse" type="tns:pingResponse"/>
+            <xsd:complexType name="pingResponse">
+                <xsd:sequence>
+                    <xsd:element name="status" type="xsd:string" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+        </xsd:schema>
+    </types>
+    <message name="authorizePayment">
+        <part name="parameters" element="tns:authorizePayment"/>
+    </message>
+    <message name="authorizePaymentResponse">
+        <part name="parameters" element="tns:authorizePaymentResponse"/>
+    </message>
+    <message name="refundPayment">
+        <part name="parameters" element="tns:refundPayment"/>
+    </message>
+    <message name="refundPaymentResponse">
+        <part name="parameters" element="tns:refundPaymentResponse"/>
+    </message>
+    <message name="ping">
+        <part name="parameters" element="tns:ping"/>
+    </message>
+    <message name="pingResponse">
+        <part name="parameters" element="tns:pingResponse"/>
+    </message>
+    <portType name="PaymentProviderPortType">
+        <operation name="authorizePayment">
+            <input message="tns:authorizePayment"/>
+            <output message="tns:authorizePaymentResponse"/>
+        </operation>
+        <operation name="refundPayment">
+            <input message="tns:refundPayment"/>
+            <output message="tns:refundPaymentResponse"/>
+        </operation>
+        <operation name="ping">
+            <input message="tns:ping"/>
+            <output message="tns:pingResponse"/>
+        </operation>
+    </portType>
+    <binding name="PaymentProviderPortBinding" type="tns:PaymentProviderPortType">
+        <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="document"/>
+        <operation name="authorizePayment">
+            <soap:operation soapAction=""/>
+            <input><soap:body use="literal"/></input>
+            <output><soap:body use="literal"/></output>
+        </operation>
+        <operation name="refundPayment">
+            <soap:operation soapAction=""/>
+            <input><soap:body use="literal"/></input>
+            <output><soap:body use="literal"/></output>
+        </operation>
+        <operation name="ping">
+            <soap:operation soapAction=""/>
+            <input><soap:body use="literal"/></input>
+            <output><soap:body use="literal"/></output>
+        </operation>
+    </binding>
+    <service name="PaymentProviderService">
+        <port name="PaymentProviderPort" binding="tns:PaymentProviderPortBinding">
+            <soap:address location="http://payment-provider-soap:8088/ws/payment"/>
+        </port>
+    </service>
+</definitions>

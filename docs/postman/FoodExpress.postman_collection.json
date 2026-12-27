@@ -1,0 +1,102 @@
+{
+  "info": {
+    "name": "FoodExpress API Collection (v1)",
+    "description": "Collection Postman pour tester tous les endpoints FoodExpress via l'API Gateway (avec jeton Bearer Keycloak).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://localhost:8443" },
+    { "key": "token", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "0. Auth (Keycloak Token)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/realms/foodexpress/protocol/openid-connect/token",
+        "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "grant_type", "value": "password" },
+            { "key": "client_id", "value": "foodexpress-gateway" },
+            { "key": "client_secret", "value": "CHANGE_ME_GATEWAY_CLIENT_SECRET" },
+            { "key": "username", "value": "client@foodexpress.local" },
+            { "key": "password", "value": "{{demoPassword}}" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "1. Search Restaurants (F-05 Criteria API)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/restaurants?zone=Z-CENTRE&excludeAllergens=ARACHIDES&page=0&size=10"
+      }
+    },
+    {
+      "name": "2. Create Order (F-07 / RM-01 / RM-02)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/orders",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"restaurantId\": 1,\n  \"lines\": [{ \"articleId\": 1, \"quantity\": 2, \"note\": \"Sans oignon\" }],\n  \"paymentMethod\": \"CARTE\",\n  \"street\": \"Av. Mohammed V\",\n  \"city\": \"Meknes\",\n  \"promoCode\": \"WELCOME20\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Force Substitution (RM-02)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/orders/1/force-substitution",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"orderId\": 1,\n  \"replacementDescription\": \"Version sans arachides\",\n  \"justification\": \"Ingredient substitue suite a rupture et allergie declaree\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Zone Tension Check (RM-04)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/deliveries/zones/Z-CENTRE/tension" }
+    },
+    {
+      "name": "5. Submit Claim (F-19 / RM-05)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/claims",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"orderId\": 1,\n  \"restaurantId\": 1,\n  \"clientId\": \"client@foodexpress.local\",\n  \"category\": \"HYGIENE\",\n  \"description\": \"Emballage endommage\"\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Process Payment via SOAP (RM-03)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/payments",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"orderId\": 1,\n  \"restaurantId\": 1,\n  \"restaurantPlan\": \"PRO\",\n  \"clientId\": \"client@foodexpress.local\",\n  \"subtotalAmount\": 120.00,\n  \"deliveryFee\": 15.00,\n  \"totalAmount\": 135.00,\n  \"method\": \"CARTE\",\n  \"cardLast4\": \"4242\",\n  \"cardToken\": \"tok_demo\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Admin KPIs (F-30)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/kpis" }
+    },
+    {
+      "name": "8. Admin Audit Log (RM-08 / S-17)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/audit?limit=50" }
+    }
+  ]
+}
