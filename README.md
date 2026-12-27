@@ -1,13 +1,16 @@
 # FoodExpress — Plateforme distribuée de commande et de livraison de repas
 
-![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)
+[![CI Pipeline](https://github.com/idrissibouzidimohammed-stack/foodexpress/actions/workflows/ci.yml/badge.svg)](https://github.com/idrissibouzidimohammed-stack/foodexpress/actions/workflows/ci.yml)
+[![Release GHCR](https://github.com/idrissibouzidimohammed-stack/foodexpress/actions/workflows/release.yml/badge.svg)](https://github.com/idrissibouzidimohammed-stack/foodexpress/actions/workflows/release.yml)
 ![Java](https://img.shields.io/badge/Java-21%20LTS-orange)
-![Jakarta EE](https://img.shields.io/badge/Jakarta%20EE-10%20(WildFly%2031)-red)
+![Jakarta EE](https://img.shields.io/badge/Jakarta%20EE-10%20(WildFly%2035)-red)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-brightgreen)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
 
 > **Projet 11 — Programmation Distribuée J2EE (2026)**
 > Pr. Tarik Hajji • ENSAM Meknès — Université Privée de Fès
+>
+> *Adaptation validée avec le professeur : **Clerk** (authentification OIDC/JWT) à la place de Keycloak, et **Neon Postgres** (serverless) à la place de PostgreSQL local.*
 
 ---
 
@@ -16,8 +19,8 @@
 ```mermaid
 flowchart TB
     Client["Client Web / Mobile (HTTPS :8443)"] --> Nginx["Nginx TLS 1.2/1.3 (S-13)"]
-    Nginx --> GW["API Gateway (:8080)\nJWT Keycloak • Rate Limit 100 req/min • Correlation ID"]
-    Nginx --> KC["Keycloak 24+\nRealm: foodexpress"]
+    Nginx --> GW["API Gateway (:8080)\nJWT Clerk • Rate Limit 100 req/min • Correlation ID"]
+    GW --> CK["Clerk Auth (OIDC/JWT)\nhttps://mature-ibex-6355.clerk.accounts.dev"]
 
     subgraph Core["Cœur Jakarta EE 10 — WildFly 31+"]
         FE["foodexpress-core\nServlets • Filters • JSP/JSTL (i18n FR/EN)\nEJB (Stateless, Stateful, Singleton, Schedule, Async)\nJPA/Hibernate (20 entités) • JAX-RS /api/v1 • WebSocket • MDB"]
@@ -93,19 +96,19 @@ docker compose -f docker-compose.prod.yml up -d
 
 ---
 
-## 4. Comptes de démonstration (Keycloak — 1 par rôle, D-11)
+## 4. Comptes de démonstration (Clerk — 1 par rôle, D-11)
 
-Le mot de passe initial de tous les comptes de démo est défini par la variable `DEMO_USER_PASSWORD` dans `.env` (politique S-05 : **12 caractères minimum**, majuscule, minuscule, chiffre, caractère spécial ; verrouillage après 5 échecs).
+Authentification gérée via **Clerk** (`https://localhost:8443/core/login` ou `http://localhost:8080/core/login`). En mode développement Clerk, les emails `+clerk_test@example.com` acceptent le code de vérification `424242`.
 
-| Rôle | Email | Droits principaux |
+| Rôle (`public_metadata.role`) | Email | Droits principaux |
 | :--- | :--- | :--- |
-| `ADMIN` | `admin@foodexpress.local` | Utilisateurs, zones, catégories, journal d'audit (ne peut pas modifier une commande payée) |
-| `RESTAURATEUR` | `resto@foodexpress.local` | Son restaurant, carte, commandes, délégation (1–30 jours) |
-| `LIVREUR` | `livreur@foodexpress.local` | Ses courses, statut et position |
-| `DISPATCHER` | `dispatcher@foodexpress.local` | Affectation des courses, zones et créneaux |
-| `SUPPORT` | `support@foodexpress.local` | Traitement des réclamations, remboursements plafonnés |
-| `COMPTABLE` | `comptable@foodexpress.local` | Commissions, reversements, factures (sans adresse/téléphone client) |
-| `CLIENT` | `client@foodexpress.local` | Commande, paiement, suivi, notation, réclamation |
+| `ADMIN` | `admin+clerk_test@example.com` | Utilisateurs, zones, catégories, journal d'audit (ne peut pas modifier une commande payée) |
+| `RESTAURATEUR` | `resto+clerk_test@example.com` | Son restaurant, carte, commandes, délégation (1–30 jours) |
+| `LIVREUR` | `livreur+clerk_test@example.com` | Ses courses, statut et position |
+| `DISPATCHER` | `dispatcher+clerk_test@example.com` | Affectation des courses, zones et créneaux |
+| `SUPPORT` | `support+clerk_test@example.com` | Traitement des réclamations, remboursements plafonnés |
+| `COMPTABLE` | `comptable+clerk_test@example.com` | Commissions, reversements, factures (sans adresse/téléphone client) |
+| `CLIENT` | `client+clerk_test@example.com` | Commande, paiement, suivi, notation, réclamation |
 
 ---
 
@@ -131,12 +134,14 @@ Le mot de passe initial de tous les comptes de démo est défini par la variable
 | **E1** | Cœur métier Jakarta EE | JPA (20 entités), EJB (Stateless, Stateful, Singleton, Timer), F-01..F-14, RM-01, RM-02, RM-06, RM-07 |
 | **E2** | Couche web et temps réel | Servlets, Filters, JSP/JSTL, `.tag`, i18n FR/EN, WebSocket, F-28..F-32 |
 | **E3** | Microservices & intégration | `courier-service`, `support-service`, `payment-service`, `notification-service`, Gateway, Eureka, Config, JMS, SOAP, F-15..F-27, RM-03..RM-05 |
-| **E4** | Sécurité & DevOps | Keycloak, Jakarta Security, S-01..S-18, Audit RM-08, F-33..F-35, D-01..D-14 |
+| **E4** | Sécurité & DevOps | Clerk, Jakarta Security, S-01..S-18, Audit RM-08, F-33..F-35, D-01..D-14 |
 
 ---
 
 ## 7. Documentation complémentaire
 
-- Rapport technique & diagrammes UML : [docs/RAPPORT_TECHNIQUE.md](docs/RAPPORT_TECHNIQUE.md)
+- Rapport technique (LaTeX & Markdown) : [docs/rapport-technique.tex](docs/rapport-technique.tex) · [docs/RAPPORT_TECHNIQUE.md](docs/RAPPORT_TECHNIQUE.md)
 - Contrat WSDL SOAP : [docs/WSDL/PaymentProviderService.wsdl](docs/WSDL/PaymentProviderService.wsdl)
 - Collection Postman : [docs/postman/FoodExpress.postman_collection.json](docs/postman/FoodExpress.postman_collection.json)
+- Accès mobile par QR code : bouton **Mobile** dans la barre de navigation ou sur `/foodexpress-core/login`
+- Vidéo de démonstration (5 min max) : *(lien à ajouter après enregistrement)*

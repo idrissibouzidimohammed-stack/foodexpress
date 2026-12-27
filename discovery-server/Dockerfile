@@ -1,7 +1,7 @@
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 COPY . .
-RUN mvn -pl discovery-server -DskipTests clean package
+RUN --mount=type=cache,target=/root/.m2 mvn -pl discovery-server -DskipTests clean package
 
 FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S foodexpress && adduser -S foodexpress -G foodexpress

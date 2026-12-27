@@ -20,7 +20,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/foodexpress}
+          issuer-uri: ${CLERK_ISSUER_URL:https://mature-ibex-6355.clerk.accounts.dev}
+          jwk-set-uri: ${CLERK_JWKS_URL:https://mature-ibex-6355.clerk.accounts.dev/.well-known/jwks.json}
 smtp:
   from: ${SMTP_FROM:noreply@foodexpress.local}
 eureka:

@@ -12,7 +12,7 @@ import ma.ensam.foodexpress.core.ejb.RestaurantSearchService;
 
 import java.io.IOException;
 
-@WebServlet(urlPatterns = {"/index", "/restaurants", "/dashboard", "/tracking"})
+@WebServlet(urlPatterns = {"/index", "/restaurants", "/dashboard", "/tracking", "/login"})
 public class HomeServlet extends HttpServlet {
 
     @Inject
@@ -31,6 +31,9 @@ public class HomeServlet extends HttpServlet {
             req.getSession(true).setAttribute("userLocale", lang);
         }
         String path = req.getServletPath();
+        req.setAttribute("publicBaseUrl", System.getenv().getOrDefault("PUBLIC_BASE_URL", "http://192.168.11.102:8080"));
+        req.setAttribute("clerkPublishableKey", System.getenv().getOrDefault("CLERK_PUBLISHABLE_KEY", ""));
+        req.setAttribute("clerkFrontendApiUrl", System.getenv().getOrDefault("CLERK_FRONTEND_API_URL", ""));
         switch (path) {
             case "/restaurants" -> {
                 String cuisine = req.getParameter("cuisine");
@@ -40,11 +43,9 @@ public class HomeServlet extends HttpServlet {
                 req.setAttribute("zones", cache.getZones());
                 req.getRequestDispatcher("/WEB-INF/views/restaurants.jsp").forward(req, resp);
             }
-            case "/dashboard" -> {
-                req.setAttribute("kpis", dashboardService.computeKpis());
-                req.getRequestDispatcher("/WEB-INF/views/dashboard.jsp").forward(req, resp);
-            }
+            case "/dashboard" -> req.getRequestDispatcher("/WEB-INF/views/dashboard.jsp").forward(req, resp);
             case "/tracking" -> req.getRequestDispatcher("/WEB-INF/views/tracking.jsp").forward(req, resp);
+            case "/login" -> req.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(req, resp);
             default -> {
                 req.setAttribute("kpis", dashboardService.computeKpis());
                 req.getRequestDispatcher("/WEB-INF/views/index.jsp").forward(req, resp);

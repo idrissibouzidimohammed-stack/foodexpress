@@ -1,5 +1,6 @@
 package ma.ensam.foodexpress.core.rest;
 
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
@@ -28,7 +29,13 @@ public class GlobalExceptionMapper implements ExceptionMapper<Throwable> {
         String error = "INTERNAL_SERVER_ERROR";
         String message = "Une erreur interne est survenue.";
 
-        if (ex instanceof IllegalArgumentException) {
+        if (ex instanceof WebApplicationException wae) {
+            status = wae.getResponse().getStatus();
+            error = Response.Status.fromStatusCode(status) != null
+                    ? Response.Status.fromStatusCode(status).name()
+                    : "HTTP_" + status;
+            message = wae.getMessage();
+        } else if (ex instanceof IllegalArgumentException) {
             status = 400; error = "BAD_REQUEST"; message = ex.getMessage();
         } else if (ex instanceof SecurityException) {
             status = 403; error = "FORBIDDEN"; message = ex.getMessage();

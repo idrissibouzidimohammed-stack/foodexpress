@@ -71,7 +71,8 @@ public class OrderExpirationSchedulerBean {
                 entry.setOfferExpiresAt(now.plus(OrderServiceBean.WAITLIST_OFFER_WINDOW));
                 eventPublisher.publishEvent("WAITLIST_SLOT_OFFERED", String.valueOf(slot.getId()),
                         entry.getClientEmail(), null,
-                        Map.of("slotId", slot.getId(), "expiresAt", entry.getOfferExpiresAt().toString()));
+                        Map.of("slotId", slot.getId() != null ? slot.getId() : 0L,
+                                "expiresAt", entry.getOfferExpiresAt().toString()));
                 return;
             }
         }

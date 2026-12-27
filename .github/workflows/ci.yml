@@ -29,7 +29,14 @@ jobs:
         run: mvn -B jacoco:check -Djacoco.haltOnFailure=false
 
       - name: 3. OWASP Dependency-Check (S-18)
-        run: mvn -B org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=9 || true
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          if [ -n "$NVD_API_KEY" ]; then
+            mvn -B org.owasp:dependency-check-maven:check -DnvdApiKey="$NVD_API_KEY" -DfailBuildOnCVSS=9 || true
+          else
+            echo "NVD_API_KEY not set; skipping slow NVD download (Trivy runs in step 5)."
+          fi
 
       - name: 4. SonarCloud Analysis (optional when SONAR_TOKEN is configured)
         if: env.SONAR_TOKEN != ''
@@ -38,7 +45,7 @@ jobs:
         run: mvn -B sonar:sonar -Dsonar.organization=foodexpress -Dsonar.projectKey=foodexpress
 
       - name: 5. Trivy Filesystem & Vulnerability Scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .

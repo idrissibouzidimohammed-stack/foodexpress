@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "FoodExpress API Collection (v1)",
-    "description": "Collection Postman pour tester tous les endpoints FoodExpress via l'API Gateway (avec jeton Bearer Keycloak).",
+    "description": "Collection Postman pour tester tous les endpoints FoodExpress via l'API Gateway (avec jeton Bearer Clerk).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -14,21 +14,11 @@
   },
   "item": [
     {
-      "name": "0. Auth (Keycloak Token)",
+      "name": "0. Auth (Clerk Session JWT)",
       "request": {
-        "method": "POST",
-        "url": "{{baseUrl}}/realms/foodexpress/protocol/openid-connect/token",
-        "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
-        "body": {
-          "mode": "urlencoded",
-          "urlencoded": [
-            { "key": "grant_type", "value": "password" },
-            { "key": "client_id", "value": "foodexpress-gateway" },
-            { "key": "client_secret", "value": "CHANGE_ME_GATEWAY_CLIENT_SECRET" },
-            { "key": "username", "value": "client@foodexpress.local" },
-            { "key": "password", "value": "{{demoPassword}}" }
-          ]
-        }
+        "method": "GET",
+        "url": "{{baseUrl}}/core/login",
+        "description": "Se connecter via Clerk JS sur /core/login, puis copier le JWT obtenu via clerk.session.getToken() dans la variable Postman {{token}}."
       }
     },
     {

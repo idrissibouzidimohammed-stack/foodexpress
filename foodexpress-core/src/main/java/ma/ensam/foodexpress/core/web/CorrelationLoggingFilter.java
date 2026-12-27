@@ -27,9 +27,9 @@ public class CorrelationLoggingFilter implements Filter {
         if (req instanceof HttpServletRequest http && res instanceof HttpServletResponse resp) {
             String corrId = http.getHeader(MessagingConstants.HEADER_CORRELATION_ID);
             if (corrId == null || corrId.isBlank()) corrId = UUID.randomUUID().toString();
-            String email = http.getRemoteUser() != null ? http.getRemoteUser() : "anonymous";
+            String email = http.getHeader("X-User-Email") != null ? http.getHeader("X-User-Email") : "anonymous";
             String role = http.getHeader(MessagingConstants.HEADER_USER_ROLE);
-            if (role == null || role.isBlank()) role = "CLIENT";
+            if (role == null || role.isBlank()) role = "ANONYMOUS";
             String ip = http.getHeader("X-Forwarded-For");
             if (ip == null || ip.isBlank()) ip = http.getRemoteAddr();
 

@@ -29,8 +29,7 @@ public class OrderResource {
     @POST
     @RolesAllowed({Roles.CLIENT, Roles.ADMIN})
     public Response create(@Valid CreateOrderRequestDto request) {
-        var ctx = RequestContextHolder.get()
-                .orElse(new RequestContextHolder.RequestContext("client@foodexpress.local", Roles.CLIENT, "127.0.0.1", "n/a"));
+        var ctx = requireContext();
         OrderSummaryDto dto = orderService.placeOrder(request, ctx.email(), ctx.role());
         return Response.status(Response.Status.CREATED).entity(dto).build();
     }
@@ -40,8 +39,7 @@ public class OrderResource {
     @RolesAllowed({Roles.RESTAURATEUR, Roles.ADMIN})
     public OrderSummaryDto forceSubstitution(@PathParam("orderId") Long orderId,
                                              @Valid ForceSubstitutionRequestDto request) {
-        var ctx = RequestContextHolder.get()
-                .orElse(new RequestContextHolder.RequestContext("resto@foodexpress.local", Roles.RESTAURATEUR, "127.0.0.1", "n/a"));
+        var ctx = requireContext();
         return orderService.forceSubstitution(
                 new ForceSubstitutionRequestDto(orderId, request.replacementDescription(), request.justification()),
                 ctx.role());
@@ -51,8 +49,7 @@ public class OrderResource {
     @Path("/{orderId}/accept-substitution")
     @RolesAllowed({Roles.CLIENT})
     public OrderSummaryDto acceptSubstitution(@PathParam("orderId") Long orderId) {
-        var ctx = RequestContextHolder.get()
-                .orElse(new RequestContextHolder.RequestContext("client@foodexpress.local", Roles.CLIENT, "127.0.0.1", "n/a"));
+        var ctx = requireContext();
         return orderService.acceptSubstitution(orderId, ctx.email(), ctx.role());
     }
 
@@ -64,5 +61,11 @@ public class OrderResource {
                                      @QueryParam("prepMinutes") Integer prepMinutes) {
         preparationService.transition(orderId, status, prepMinutes);
         return Response.ok(java.util.Map.of("orderId", orderId, "status", status)).build();
+    }
+
+    private RequestContextHolder.RequestContext requireContext() {
+        return RequestContextHolder.get()
+                .filter(c -> !"ANONYMOUS".equalsIgnoreCase(c.role()) && !"anonymous".equalsIgnoreCase(c.email()))
+                .orElseThrow(() -> new NotAuthorizedException("Authentification requise."));
     }
 }
